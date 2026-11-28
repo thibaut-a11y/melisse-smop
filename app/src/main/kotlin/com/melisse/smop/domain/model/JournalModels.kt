@@ -2,10 +2,10 @@ package com.melisse.smop.domain.model
 
 import java.time.LocalDate
 
-enum class SymptomCategory(val label: String) {
-  CYCLE_DOULEURS("Cycle et douleurs"),
-  METABOLIQUE_DIGESTION("Énergie et digestion"),
-  PEAU_HORMONAL("Peau et équilibre hormonal")
+enum class SymptomCategory(val label: String, val shortLabel: String) {
+  CYCLE_DOULEURS("Cycle et douleurs", "Cycle"),
+  METABOLIQUE_DIGESTION("Énergie et digestion", "Digestion"),
+  PEAU_HORMONAL("Peau et équilibre hormonal", "Peau & moral")
 }
 
 enum class SymptomIntensity(val level: Int, val label: String) {

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.LocalFlorist
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.RestaurantMenu
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -112,31 +113,40 @@ fun MelisseApp(
       containerColor = MaterialTheme.colorScheme.background,
       bottomBar = {
         if (!useNavigationRail && !showSettings) {
-          NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-            val navColors = NavigationBarItemDefaults.colors(
-              selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-              selectedTextColor = MaterialTheme.colorScheme.primary,
-              indicatorColor = MaterialTheme.colorScheme.primaryContainer
+          androidx.compose.foundation.layout.Column {
+            HorizontalDivider(
+              thickness = 1.dp,
+              color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
             )
-            MelisseTab.entries.forEach { tab ->
-              NavigationBarItem(
-                selected = currentTab == tab,
-                onClick = { currentTab = tab },
-                colors = navColors,
-                icon = {
-                  Icon(
-                    imageVector = tabIcon(tab),
-                    contentDescription = tab.label
-                  )
-                },
-                label = {
-                  Text(
-                    text = tab.label,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                  )
-                }
+            NavigationBar(
+              containerColor = MaterialTheme.colorScheme.surface,
+              tonalElevation = 2.dp
+            ) {
+              val navColors = NavigationBarItemDefaults.colors(
+                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                selectedTextColor = MaterialTheme.colorScheme.primary,
+                indicatorColor = MaterialTheme.colorScheme.primaryContainer
               )
+              MelisseTab.entries.forEach { tab ->
+                NavigationBarItem(
+                  selected = currentTab == tab,
+                  onClick = { currentTab = tab },
+                  colors = navColors,
+                  icon = {
+                    Icon(
+                      imageVector = tabIcon(tab),
+                      contentDescription = tab.label
+                    )
+                  },
+                  label = {
+                    Text(
+                      text = tab.label,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis
+                    )
+                  }
+                )
+              }
             }
           }
         }
@@ -200,7 +210,8 @@ fun MelisseApp(
                 },
                 onDeleteCycle = viewModel::deleteCycle,
                 onExportSummary = shareSummary,
-                onOpenSettings = { showSettings = true }
+                onOpenSettings = { showSettings = true },
+                onOpenJournal = { currentTab = MelisseTab.JOURNAL }
               )
 
               MelisseTab.JOURNAL -> JournalScreen(

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,12 +26,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
@@ -61,10 +62,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.melisse.smop.domain.model.ComputedCycle
 import com.melisse.smop.domain.model.CycleEntry
@@ -74,18 +77,20 @@ import com.melisse.smop.domain.model.FlowIntensity
 import com.melisse.smop.ui.components.CycleDialCanvas
 import com.melisse.smop.ui.components.EmptyStateCard
 import com.melisse.smop.ui.components.MelisseCard
-import com.melisse.smop.ui.components.MetricTile
 import com.melisse.smop.ui.components.SectionHeader
 import com.melisse.smop.ui.theme.LocalSmopColors
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import kotlin.math.roundToInt
 
 private val frShortDate = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRANCE)
 private val frMonthYear = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRANCE)
+private val cycleWeekLetters = listOf("L", "M", "M", "J", "V", "S", "D")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,6 +104,7 @@ fun CycleScreen(
   onExportSummary: () -> Unit,
   onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
+  onOpenJournal: () -> Unit = {},
   today: LocalDate = LocalDate.now()
 ) {
   var editingEntry by remember { mutableStateOf<CycleEntry?>(null) }
@@ -115,59 +121,62 @@ fun CycleScreen(
   LazyColumn(
     modifier = modifier.fillMaxSize(),
     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-    verticalArrangement = Arrangement.spacedBy(16.dp)
+    verticalArrangement = Arrangement.spacedBy(14.dp)
   ) {
     item {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        Text(
-          text = "Suivi du cycle",
-          style = MaterialTheme.typography.headlineMedium,
-          color = MaterialTheme.colorScheme.onBackground,
-          modifier = Modifier.weight(1f)
-        )
-        IconButton(onClick = onExportSummary, modifier = Modifier.size(48.dp)) {
-          Icon(
-            imageVector = Icons.Outlined.Share,
-            contentDescription = "Partager le récapitulatif"
-          )
-        }
-        IconButton(onClick = onOpenSettings, modifier = Modifier.size(48.dp)) {
-          Icon(
-            imageVector = Icons.Outlined.Settings,
-            contentDescription = "Paramètres"
-          )
-        }
-      }
-    }
-
-    item {
       if (summary.computedCycles.isEmpty()) {
-        EmptyStateCard(
-          icon = Icons.Outlined.CalendarMonth,
-          title = "Commencer votre suivi",
-          description = "Enregistrez la date de début de vos dernières règles pour suivre la durée de vos cycles.",
-          actionLabel = "Enregistrer mes règles",
-          onAction = {
-            editingEntry = null
-            prefillStartDate = today
-            showLogSheet = true
-          }
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+          CycleTopBar(onExportSummary = onExportSummary, onOpenSettings = onOpenSettings)
+          EmptyStateCard(
+            icon = Icons.Outlined.CalendarMonth,
+            title = "Commencer votre suivi",
+            description = "Enregistrez la date de début de vos dernières règles pour suivre la durée de vos cycles.",
+            actionLabel = "Enregistrer mes règles",
+            onAction = {
+              editingEntry = null
+              prefillStartDate = today
+              showLogSheet = true
+            }
+          )
+        }
       } else {
-        CycleDialOverviewCard(
+        CycleHeroSection(
           summary = summary,
+          periodDates = periodDates,
+          journalDates = journalDates,
           minNormalDays = minNormalDays,
           maxNormalDays = maxNormalDays,
           today = today,
+          onExportSummary = onExportSummary,
+          onOpenSettings = onOpenSettings,
           onLogNew = {
             editingEntry = null
             prefillStartDate = today
             showLogSheet = true
+          },
+          onDayClick = { clickedDate ->
+            val existing = summary.computedCycles.firstOrNull { c ->
+              val end = c.entry.endDate ?: c.entry.startDate
+              !clickedDate.isBefore(c.entry.startDate) && !clickedDate.isAfter(end)
+            }?.entry
+            if (existing != null) {
+              editingEntry = existing
+              prefillStartDate = existing.startDate
+            } else {
+              editingEntry = null
+              prefillStartDate = clickedDate
+            }
+            showLogSheet = true
           }
+        )
+      }
+    }
+
+    if (summary.computedCycles.isNotEmpty()) {
+      item {
+        PastelStatsTrio(
+          summary = summary,
+          onOpenJournal = onOpenJournal
         )
       }
     }
@@ -271,12 +280,60 @@ fun CycleScreen(
 }
 
 @Composable
-private fun CycleDialOverviewCard(
+private fun CycleTopBar(
+  onExportSummary: () -> Unit,
+  onOpenSettings: () -> Unit,
+  modifier: Modifier = Modifier
+) {
+  Row(
+    modifier = modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.SpaceBetween,
+    verticalAlignment = Alignment.CenterVertically
+  ) {
+    Text(
+      text = "Suivi du cycle",
+      style = MaterialTheme.typography.headlineMedium,
+      color = MaterialTheme.colorScheme.onSurface,
+      modifier = Modifier.weight(1f)
+    )
+    Surface(
+      shape = CircleShape,
+      color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+    ) {
+      IconButton(onClick = onExportSummary, modifier = Modifier.size(44.dp)) {
+        Icon(
+          imageVector = Icons.Outlined.Share,
+          contentDescription = "Partager le récapitulatif"
+        )
+      }
+    }
+    Spacer(Modifier.width(6.dp))
+    Surface(
+      shape = CircleShape,
+      color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+    ) {
+      IconButton(onClick = onOpenSettings, modifier = Modifier.size(44.dp)) {
+        Icon(
+          imageVector = Icons.Outlined.Settings,
+          contentDescription = "Paramètres"
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun CycleHeroSection(
   summary: CycleSummary,
+  periodDates: Set<LocalDate>,
+  journalDates: Set<LocalDate>,
   minNormalDays: Int,
   maxNormalDays: Int,
   today: LocalDate,
-  onLogNew: () -> Unit
+  onExportSummary: () -> Unit,
+  onOpenSettings: () -> Unit,
+  onLogNew: () -> Unit,
+  onDayClick: (LocalDate) -> Unit
 ) {
   val smop = LocalSmopColors.current
   val latestEntry = summary.computedCycles.firstOrNull()?.entry
@@ -285,73 +342,292 @@ private fun CycleDialOverviewCard(
     (ChronoUnit.DAYS.between(entry.startDate, end).toInt() + 1).coerceIn(1, 10)
   } ?: 4
 
-  MelisseCard(modifier = Modifier.fillMaxWidth()) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(16.dp),
-      horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-      CycleDialCanvas(
-        currentDay = summary.currentCycleDay ?: 1,
-        periodDays = periodDays,
-        minNormalDays = minNormalDays,
-        maxNormalDays = maxNormalDays,
-        status = summary.currentStatus ?: CycleStatus.EN_COURS
-      )
+  val periodButtonBg = smop.cyclePeriod
+  val periodButtonFg = if (periodButtonBg == MaterialTheme.colorScheme.primary) {
+    MaterialTheme.colorScheme.onPrimary
+  } else {
+    MaterialTheme.colorScheme.onSecondary
+  }
+  val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
-      Spacer(Modifier.height(10.dp))
-
-      Row(
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        CalendarLegendDot(MaterialTheme.colorScheme.secondary, "Règles")
-        CalendarLegendDot(smop.excellentContainer, "Plage $minNormalDays-$maxNormalDays j")
-      }
-
-      Spacer(Modifier.height(14.dp))
-
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-      ) {
-        MetricTile(
-          label = "Moyenne",
-          value = summary.averageLength?.let { "${it.roundToInt()} j" } ?: "--",
-          modifier = Modifier.weight(1f)
+  Surface(
+    modifier = Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(28.dp),
+    color = smop.heroBottom
+  ) {
+    Box(modifier = Modifier.fillMaxWidth()) {
+      Canvas(modifier = Modifier.matchParentSize()) {
+        drawRect(
+          brush = Brush.verticalGradient(
+            colors = listOf(smop.heroTop, smop.heroBottom)
+          )
         )
-        MetricTile(
-          label = "Min / Max",
-          value = if (summary.minLength != null && summary.maxLength != null) {
-            "${summary.minLength}-${summary.maxLength} j"
-          } else "--",
-          modifier = Modifier.weight(1f)
+        drawCircle(
+          color = smop.heroBlobA.copy(alpha = 0.50f),
+          radius = size.width * 0.44f,
+          center = Offset(size.width * 0.88f, size.height * 0.16f)
         )
-        MetricTile(
-          label = "Écart",
-          value = summary.variabilityDays?.let { "$it j" } ?: "--",
-          modifier = Modifier.weight(1f),
-          valueColor = if (summary.isIrregular) smop.moderate else MaterialTheme.colorScheme.onSurface
+        drawCircle(
+          color = smop.heroBlobB.copy(alpha = 0.45f),
+          radius = size.width * 0.36f,
+          center = Offset(size.width * 0.10f, size.height * 0.78f)
         )
       }
 
-      Spacer(Modifier.height(14.dp))
-
-      Button(
-        onClick = onLogNew,
+      Column(
         modifier = Modifier
           .fillMaxWidth()
-          .height(48.dp),
-        colors = ButtonDefaults.buttonColors(
-          containerColor = MaterialTheme.colorScheme.secondary,
-          contentColor = MaterialTheme.colorScheme.onSecondary
-        )
+          .padding(horizontal = 16.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
       ) {
-        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text("Enregistrer un début de règles")
+        CycleTopBar(onExportSummary = onExportSummary, onOpenSettings = onOpenSettings)
+
+        Spacer(Modifier.height(14.dp))
+
+        // Ruban hebdomadaire courant inspiré du suivi moderne
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+          for (offset in 0..6) {
+            val date = weekStart.plusDays(offset.toLong())
+            val isToday = date == today
+            val isPeriod = periodDates.contains(date)
+            val isJournaled = journalDates.contains(date)
+            val circleColor = when {
+              isPeriod -> smop.cyclePeriod
+              isToday -> MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
+              else -> Color.Transparent
+            }
+            val dayTextColor = when {
+              isPeriod -> periodButtonFg
+              isToday -> MaterialTheme.colorScheme.onSurface
+              else -> MaterialTheme.colorScheme.onSurface
+            }
+
+            Column(
+              modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable { onDayClick(date) }
+                .padding(vertical = 4.dp),
+              horizontalAlignment = Alignment.CenterHorizontally,
+              verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+              Text(
+                text = if (isToday) "AUJ." else cycleWeekLetters[offset],
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
+                color = if (isToday) smop.cyclePeriod else MaterialTheme.colorScheme.onSurfaceVariant
+              )
+              Box(
+                modifier = Modifier
+                  .size(32.dp)
+                  .clip(CircleShape)
+                  .background(circleColor)
+                  .then(
+                    if (isToday && !isPeriod) {
+                      Modifier.border(1.5.dp, smop.cyclePeriod, CircleShape)
+                    } else {
+                      Modifier
+                    }
+                  ),
+                contentAlignment = Alignment.Center
+              ) {
+                Text(
+                  text = date.dayOfMonth.toString(),
+                  style = MaterialTheme.typography.labelLarge,
+                  fontWeight = if (isToday || isPeriod) FontWeight.Bold else FontWeight.Medium,
+                  color = dayTextColor
+                )
+              }
+              Box(
+                modifier = Modifier
+                  .size(4.dp)
+                  .clip(CircleShape)
+                  .background(if (isJournaled) smop.cycleNormal else Color.Transparent)
+              )
+            }
+          }
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        CycleDialCanvas(
+          currentDay = summary.currentCycleDay ?: 1,
+          periodDays = periodDays,
+          minNormalDays = minNormalDays,
+          maxNormalDays = maxNormalDays,
+          status = summary.currentStatus ?: CycleStatus.EN_COURS
+        )
+
+        Spacer(Modifier.height(8.dp))
+
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(16.dp),
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          CalendarLegendDot(smop.cyclePeriod, "Règles")
+          CalendarLegendDot(smop.excellentContainer, "Plage $minNormalDays-$maxNormalDays j")
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        Button(
+          onClick = onLogNew,
+          shape = RoundedCornerShape(999.dp),
+          modifier = Modifier.height(48.dp),
+          contentPadding = PaddingValues(horizontal = 24.dp),
+          colors = ButtonDefaults.buttonColors(
+            containerColor = periodButtonBg,
+            contentColor = periodButtonFg
+          )
+        ) {
+          Icon(Icons.Outlined.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
+          Spacer(Modifier.width(8.dp))
+          Text(
+            text = "Enregistrer mes règles",
+            style = MaterialTheme.typography.labelLarge
+          )
+        }
       }
+    }
+  }
+}
+
+@Composable
+private fun PastelStatsTrio(
+  summary: CycleSummary,
+  onOpenJournal: () -> Unit
+) {
+  val smop = LocalSmopColors.current
+  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+      PastelMetricCard(
+        label = "Moyenne",
+        value = summary.averageLength?.let { "${it.roundToInt()} j" } ?: "--",
+        containerColor = smop.cardTintRose,
+        contentColor = smop.onCardTintRose,
+        accentColor = smop.cyclePeriod,
+        modifier = Modifier.weight(1f)
+      )
+      PastelMetricCard(
+        label = "Min / Max",
+        value = if (summary.minLength != null && summary.maxLength != null) {
+          "${summary.minLength}-${summary.maxLength} j"
+        } else "--",
+        containerColor = smop.cardTintSky,
+        contentColor = smop.onCardTintSky,
+        accentColor = smop.wellnessMedium,
+        modifier = Modifier.weight(1f)
+      )
+      PastelMetricCard(
+        label = "Écart",
+        value = summary.variabilityDays?.let { "$it j" } ?: "--",
+        containerColor = smop.cardTintLilac,
+        contentColor = if (summary.isIrregular) smop.wellnessAlert else smop.onCardTintLilac,
+        accentColor = smop.cycleLong,
+        modifier = Modifier.weight(1f)
+      )
+    }
+
+    Surface(
+      onClick = onOpenJournal,
+      shape = RoundedCornerShape(18.dp),
+      color = smop.cardTintSage,
+      modifier = Modifier.fillMaxWidth()
+    ) {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          modifier = Modifier.weight(1f)
+        ) {
+          Surface(
+            shape = CircleShape,
+            color = smop.excellentContainer,
+            modifier = Modifier.size(34.dp)
+          ) {
+            Box(contentAlignment = Alignment.Center) {
+              Icon(
+                imageVector = Icons.Outlined.EditNote,
+                contentDescription = null,
+                tint = smop.onCardTintSage,
+                modifier = Modifier.size(18.dp)
+              )
+            }
+          }
+          Text(
+            text = "Noter mon ressenti du jour",
+            style = MaterialTheme.typography.titleSmall,
+            color = smop.onCardTintSage,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+          )
+        }
+        Icon(
+          imageVector = Icons.Outlined.ChevronRight,
+          contentDescription = "Ouvrir le journal",
+          tint = smop.onCardTintSage
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun PastelMetricCard(
+  label: String,
+  value: String,
+  containerColor: Color,
+  contentColor: Color,
+  accentColor: Color,
+  modifier: Modifier = Modifier
+) {
+  Surface(
+    modifier = modifier,
+    shape = RoundedCornerShape(20.dp),
+    color = containerColor
+  ) {
+    Column(
+      modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+      verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+      ) {
+        Box(
+          modifier = Modifier
+            .size(7.dp)
+            .clip(CircleShape)
+            .background(accentColor)
+        )
+        Text(
+          text = label,
+          style = MaterialTheme.typography.labelSmall,
+          color = contentColor.copy(alpha = 0.85f),
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis
+        )
+      }
+      Text(
+        text = value,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = contentColor,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+      )
     }
   }
 }
@@ -502,6 +778,7 @@ private fun CycleMonthCalendarCard(
   onNextMonth: () -> Unit,
   onDayClick: (LocalDate) -> Unit
 ) {
+  val smop = LocalSmopColors.current
   val firstDay = month.atDay(1)
   val daysInMonth = month.lengthOfMonth()
   val leadingEmpty = (firstDay.dayOfWeek.value - 1)
@@ -532,7 +809,7 @@ private fun CycleMonthCalendarCard(
       Spacer(Modifier.height(6.dp))
 
       Row(modifier = Modifier.fillMaxWidth()) {
-        listOf("L", "M", "M", "J", "V", "S", "D").forEach { dayLabel ->
+        cycleWeekLetters.forEach { dayLabel ->
           Text(
             text = dayLabel,
             style = MaterialTheme.typography.labelSmall,
@@ -566,7 +843,7 @@ private fun CycleMonthCalendarCard(
                   .clip(CircleShape)
                   .background(
                     when {
-                      isPeriod -> MaterialTheme.colorScheme.secondaryContainer
+                      isPeriod -> smop.cardTintRose
                       isToday -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                       else -> Color.Transparent
                     }
@@ -580,7 +857,7 @@ private fun CycleMonthCalendarCard(
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (isToday || isPeriod) FontWeight.Bold else FontWeight.Normal,
                     color = when {
-                      isPeriod -> MaterialTheme.colorScheme.onSecondaryContainer
+                      isPeriod -> smop.onCardTintRose
                       isToday -> MaterialTheme.colorScheme.onPrimaryContainer
                       else -> MaterialTheme.colorScheme.onSurface
                     }
@@ -591,7 +868,7 @@ private fun CycleMonthCalendarCard(
                       modifier = Modifier
                         .size(4.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.tertiary)
+                        .background(smop.cycleNormal)
                     )
                   }
                 }
@@ -613,8 +890,8 @@ private fun CycleMonthCalendarCard(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically
       ) {
-        CalendarLegendDot(MaterialTheme.colorScheme.secondaryContainer, "Règles")
-        CalendarLegendDot(MaterialTheme.colorScheme.tertiary, "Journal saisi")
+        CalendarLegendDot(smop.cyclePeriod, "Règles")
+        CalendarLegendDot(smop.cycleNormal, "Journal saisi")
       }
     }
   }
@@ -663,9 +940,17 @@ private fun CycleHistoryRow(
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+        .padding(start = 12.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
+      Box(
+        modifier = Modifier
+          .width(4.dp)
+          .height(44.dp)
+          .clip(RoundedCornerShape(999.dp))
+          .background(badgeColor)
+      )
+      Spacer(Modifier.width(12.dp))
       Column(modifier = Modifier.weight(1f)) {
         Text(
           text = "Début le ${entry.startDate.format(frShortDate)}",
@@ -742,7 +1027,7 @@ private fun LogCycleSheet(
       verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
       Text(
-        text = if (initialEntry == null) "Enregistrer un cycle" else "Modifier ce cycle",
+        text = if (initialEntry == null) "Enregistrer mes règles" else "Modifier ce cycle",
         style = MaterialTheme.typography.headlineSmall,
         color = MaterialTheme.colorScheme.onSurface
       )
@@ -854,7 +1139,7 @@ private fun DateStepperRow(
   onDateChange: (LocalDate) -> Unit
 ) {
   Surface(
-    shape = RoundedCornerShape(12.dp),
+    shape = RoundedCornerShape(14.dp),
     color = MaterialTheme.colorScheme.surfaceContainerLow,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
   ) {

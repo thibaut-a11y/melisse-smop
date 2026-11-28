@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.melisse.smop.domain.model.SmopVerdict
 import com.melisse.smop.ui.theme.LocalSmopColors
@@ -62,11 +64,13 @@ fun scorePalette(score: Int): Triple<Color, Color, Color> {
 fun MelisseCard(
   modifier: Modifier = Modifier,
   containerColor: Color = MaterialTheme.colorScheme.surface,
+  cornerRadius: Dp = 22.dp,
+  borderColor: Color? = null,
   onClick: (() -> Unit)? = null,
   content: @Composable () -> Unit
 ) {
-  val shape = RoundedCornerShape(16.dp)
-  val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+  val shape = RoundedCornerShape(cornerRadius)
+  val border = borderColor?.let { BorderStroke(1.dp, it) }
   if (onClick != null) {
     Surface(
       onClick = onClick,
@@ -145,13 +149,14 @@ fun NovaBadge(novaGroup: Int?, modifier: Modifier = Modifier) {
   }
   Surface(
     modifier = modifier,
-    shape = RoundedCornerShape(8.dp),
+    shape = RoundedCornerShape(10.dp),
     color = bg
   ) {
     Text(
       text = label,
       style = MaterialTheme.typography.labelSmall,
       color = fg,
+      maxLines = 1,
       modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
     )
   }
@@ -170,14 +175,65 @@ fun NutriScorePill(grade: String?, modifier: Modifier = Modifier) {
   }
   Surface(
     modifier = modifier,
-    shape = RoundedCornerShape(8.dp),
+    shape = RoundedCornerShape(10.dp),
     color = bg
   ) {
     Text(
       text = "Nutri-Score $clean",
       style = MaterialTheme.typography.labelSmall,
       color = fg,
+      maxLines = 1,
       modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+    )
+  }
+}
+
+@Composable
+fun CompactGlycemicMeter(
+  glycemicIndex: Int,
+  modifier: Modifier = Modifier
+) {
+  val smop = LocalSmopColors.current
+  val fraction = (glycemicIndex.coerceIn(0, 100)) / 100f
+  val activeColor = when {
+    glycemicIndex <= 35 -> smop.excellent
+    glycemicIndex <= 55 -> smop.good
+    glycemicIndex < 70 -> smop.moderate
+    else -> smop.limit
+  }
+  val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+
+  Row(
+    modifier = modifier,
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(6.dp)
+  ) {
+    Canvas(
+      modifier = Modifier
+        .width(46.dp)
+        .height(6.dp)
+    ) {
+      val radius = CornerRadius(size.height / 2f, size.height / 2f)
+      drawRoundRect(
+        color = trackColor,
+        topLeft = Offset.Zero,
+        size = size,
+        cornerRadius = radius
+      )
+      if (fraction > 0f) {
+        drawRoundRect(
+          color = activeColor,
+          topLeft = Offset.Zero,
+          size = Size((size.width * fraction).coerceAtLeast(size.height), size.height),
+          cornerRadius = radius
+        )
+      }
+    }
+    Text(
+      text = "IG $glycemicIndex",
+      style = MaterialTheme.typography.labelMedium,
+      fontWeight = FontWeight.SemiBold,
+      color = activeColor
     )
   }
 }
@@ -228,17 +284,16 @@ fun GlycemicIndexBar(
         color = trackColor,
         topLeft = Offset(0f, yTop),
         size = Size(size.width, barHeight),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(barHeight / 2f, barHeight / 2f)
+        cornerRadius = CornerRadius(barHeight / 2f, barHeight / 2f)
       )
       if (fraction > 0f) {
         drawRoundRect(
           color = activeColor,
           topLeft = Offset(0f, yTop),
           size = Size((size.width * fraction).coerceAtLeast(barHeight), barHeight),
-          cornerRadius = androidx.compose.ui.geometry.CornerRadius(barHeight / 2f, barHeight / 2f)
+          cornerRadius = CornerRadius(barHeight / 2f, barHeight / 2f)
         )
       }
-      // Threshold markers at IG 55 and IG 70
       listOf(0.55f, 0.70f).forEach { mark ->
         val x = size.width * mark
         drawLine(
@@ -255,12 +310,12 @@ fun GlycemicIndexBar(
       horizontalArrangement = Arrangement.SpaceBetween
     ) {
       Text(
-        text = "0 · Bas (<= 55)",
+        text = "0 · Bas (≤ 55)",
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
       )
       Text(
-        text = "70+ · Élevé",
+        text = "≥ 70 · Élevé",
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
       )
@@ -307,18 +362,20 @@ fun MetricTile(
   label: String,
   value: String,
   modifier: Modifier = Modifier,
+  containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+  labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
   valueColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
   Surface(
     modifier = modifier,
-    shape = RoundedCornerShape(12.dp),
-    color = MaterialTheme.colorScheme.surfaceContainerLow
+    shape = RoundedCornerShape(16.dp),
+    color = containerColor
   ) {
     Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
       Text(
         text = label,
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = labelColor,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
       )

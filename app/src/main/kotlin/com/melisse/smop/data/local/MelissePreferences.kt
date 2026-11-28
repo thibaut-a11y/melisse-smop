@@ -9,10 +9,10 @@ class MelissePreferences(context: Context) {
   private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
   fun load(): AppSettings {
-    val paletteName = prefs.getString(KEY_PALETTE, AppThemePalette.BOTANIQUE.name)
+    val paletteName = prefs.getString(KEY_PALETTE, AppThemePalette.ROSE_POUDRE.name)
     val modeName = prefs.getString(KEY_THEME_MODE, ThemeModePreference.SYSTEME.name)
     val palette = runCatching { AppThemePalette.valueOf(paletteName ?: "") }
-      .getOrDefault(AppThemePalette.BOTANIQUE)
+      .getOrDefault(AppThemePalette.ROSE_POUDRE)
     val mode = runCatching { ThemeModePreference.valueOf(modeName ?: "") }
       .getOrDefault(ThemeModePreference.SYSTEME)
     val minDays = prefs.getInt(KEY_MIN_CYCLE_DAYS, 21).coerceIn(14, 28)

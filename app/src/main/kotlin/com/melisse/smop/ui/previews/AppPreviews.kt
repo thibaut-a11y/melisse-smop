@@ -1,12 +1,15 @@
 package com.melisse.smop.ui.previews
 
 import android.content.res.Configuration
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.melisse.smop.domain.logic.CycleAnalyzer
 import com.melisse.smop.domain.logic.RawProductInput
 import com.melisse.smop.domain.logic.SmopNutritionScorer
@@ -20,6 +23,7 @@ import com.melisse.smop.domain.model.MealType
 import com.melisse.smop.domain.model.PredefinedSymptoms
 import com.melisse.smop.domain.model.RecipeItem
 import com.melisse.smop.domain.model.SmopVerdict
+import com.melisse.smop.domain.model.SymptomCategory
 import com.melisse.smop.domain.model.ThemeModePreference
 import com.melisse.smop.ui.OffSearchUiState
 import com.melisse.smop.ui.ScannerUiState
@@ -28,9 +32,9 @@ import com.melisse.smop.ui.screens.FoodLibraryScreen
 import com.melisse.smop.ui.screens.JournalScreen
 import com.melisse.smop.ui.screens.JournalViewMode
 import com.melisse.smop.ui.screens.MealsScreen
-import com.melisse.smop.ui.screens.ProductAnalysisContent
 import com.melisse.smop.ui.screens.ScannerScreen
 import com.melisse.smop.ui.screens.SettingsScreen
+import com.melisse.smop.ui.screens.SymptomsVisualCard
 import com.melisse.smop.ui.theme.MelisseTheme
 import java.time.LocalDate
 
@@ -49,8 +53,8 @@ private val sampleCheckIns = listOf(
     stress = 4,
     mood = 3,
     energy = 2,
-    sleep = 3,
-    symptoms = mapOf("Fatigue intense" to 2, "Fringales sucrées" to 2, "Ballonnements" to 1),
+    sleep = 5,
+    symptoms = mapOf("Crampes pelviennes" to 2, "Maux de tête" to 1, "Fatigue intense" to 3),
     note = "Journée chargée"
   ),
   DailyCheckIn(
@@ -73,7 +77,7 @@ private val sampleCheckIns = listOf(
   ),
   DailyCheckIn(
     date = sampleToday.minusDays(4),
-    stress = 2,
+    stress = 1,
     mood = 5,
     energy = 4,
     sleep = 5,
@@ -122,6 +126,25 @@ private val sampleFoods = listOf(
     pairingTip = "Avec boisson soja sans sucre, purée d'amande et framboises."
   ),
   FoodItem(
+    id = "framboises",
+    name = "Framboises fraîches",
+    category = "Fruits",
+    servingLabel = "125 g",
+    kcal = 49.0,
+    carbs = 5.4,
+    sugars = 4.4,
+    fiber = 6.5,
+    protein = 1.2,
+    fat = 0.3,
+    glycemicIndex = 25,
+    glycemicLoad = 1.4,
+    smopScore = 96,
+    verdict = SmopVerdict.TRES_ADAPTE,
+    antiInflammatory = true,
+    smopExplanation = "Très riches en fibres et antioxydants pour un IG très bas.",
+    pairingTip = "Avec yaourt grec ou fromage blanc de brebis."
+  ),
+  FoodItem(
     id = "pain_mie_blanc",
     name = "Pain de mie blanc industriel",
     category = "Féculents",
@@ -146,7 +169,7 @@ private val sampleFoods = listOf(
 private val sampleRecipes = listOf(
   RecipeItem(
     id = "rec_1",
-    title = "Porridge d'avoine, graines de chia, purée d'amande et framboises",
+    title = "Porridge d'avoine, graines de chia et framboises",
     mealType = MealType.PETIT_DEJEUNER,
     prepMinutes = 8,
     kcalApprox = 390,
@@ -179,6 +202,23 @@ private val sampleRecipes = listOf(
     steps = listOf("Tiédir lentilles et poireaux.", "Ajouter le maquereau.")
   ),
   RecipeItem(
+    id = "rec_3",
+    title = "Poignée d'amandes, chocolat 85 % et poire",
+    mealType = MealType.COLLATION,
+    prepMinutes = 2,
+    kcalApprox = 210,
+    proteinG = 6,
+    fiberG = 6,
+    carbsG = 14,
+    glycemicLabel = "IG bas",
+    smopScore = 88,
+    tags = listOf("Express", "Anti-fringales"),
+    whySmop = "Bons lipides et polyphénols qui calment les envies sucrées de 16 h.",
+    plateOrderTip = "Commencer par les amandes.",
+    ingredients = listOf("20 g amandes", "10 g chocolat noir 85 %", "1 petite poire"),
+    steps = listOf("Déguster calmement.")
+  ),
+  RecipeItem(
     id = "custom_1",
     title = "Bowl saumon avocat et quinoa",
     mealType = MealType.DINER,
@@ -198,9 +238,29 @@ private val sampleRecipes = listOf(
   )
 )
 
-@Preview(name = "Cycle Light", showBackground = true, widthDp = 390, heightDp = 844)
+@Preview(name = "Cycle Rose Poudre", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-fun CycleScreenLightPreview() {
+fun CycleScreenRosePreview() {
+  MelisseTheme(palette = AppThemePalette.ROSE_POUDRE, darkTheme = false) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+      CycleScreen(
+        summary = CycleAnalyzer.analyze(sampleCycles, sampleToday),
+        journalDates = sampleCheckIns.keys,
+        minNormalDays = 21,
+        maxNormalDays = 35,
+        onSaveCycle = { _, _, _, _, _ -> },
+        onDeleteCycle = {},
+        onExportSummary = {},
+        onOpenSettings = {},
+        today = sampleToday
+      )
+    }
+  }
+}
+
+@Preview(name = "Cycle Botanique", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+fun CycleScreenBotaniquePreview() {
   MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = false) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       CycleScreen(
@@ -218,10 +278,10 @@ fun CycleScreenLightPreview() {
   }
 }
 
-@Preview(name = "Cycle Corail", showBackground = true, widthDp = 390, heightDp = 844)
+@Preview(name = "Cycle Peche Miel", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-fun CycleScreenCoralPreview() {
-  MelisseTheme(palette = AppThemePalette.CORAIL_SAUGE, darkTheme = false) {
+fun CycleScreenPechePreview() {
+  MelisseTheme(palette = AppThemePalette.PECHE_MIEL, darkTheme = false) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       CycleScreen(
         summary = CycleAnalyzer.analyze(sampleCycles, sampleToday),
@@ -247,7 +307,7 @@ fun CycleScreenCoralPreview() {
 )
 @Composable
 fun CycleScreenDarkPreview() {
-  MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = true) {
+  MelisseTheme(palette = AppThemePalette.ROSE_POUDRE, darkTheme = true) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       CycleScreen(
         summary = CycleAnalyzer.analyze(sampleCycles, sampleToday),
@@ -267,7 +327,7 @@ fun CycleScreenDarkPreview() {
 @Preview(name = "Journal Saisie", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 fun JournalCheckInPreview() {
-  MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = false) {
+  MelisseTheme(palette = AppThemePalette.ROSE_POUDRE, darkTheme = false) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       JournalScreen(
         checkInsByDate = sampleCheckIns,
@@ -285,7 +345,7 @@ fun JournalCheckInPreview() {
 @Preview(name = "Journal Tableau", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 fun JournalTablePreview() {
-  MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = false) {
+  MelisseTheme(palette = AppThemePalette.ROSE_POUDRE, darkTheme = false) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       JournalScreen(
         checkInsByDate = sampleCheckIns,
@@ -303,7 +363,7 @@ fun JournalTablePreview() {
 @Preview(name = "Scanner Repos", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 fun ScannerIdlePreview() {
-  MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = false) {
+  MelisseTheme(palette = AppThemePalette.ROSE_POUDRE, darkTheme = false) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       ScannerScreen(
         scannerState = ScannerUiState(),
@@ -347,7 +407,7 @@ fun ScannerIdlePreview() {
 @Preview(name = "Aliments", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 fun FoodLibraryScreenPreview() {
-  MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = false) {
+  MelisseTheme(palette = AppThemePalette.ROSE_POUDRE, darkTheme = false) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       FoodLibraryScreen(
         foods = sampleFoods,
@@ -366,7 +426,7 @@ fun FoodLibraryScreenPreview() {
 @Preview(name = "Plats", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 fun MealsScreenPreview() {
-  MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = false) {
+  MelisseTheme(palette = AppThemePalette.ROSE_POUDRE, darkTheme = false) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       MealsScreen(
         recipes = sampleRecipes,
@@ -382,14 +442,14 @@ fun MealsScreenPreview() {
   }
 }
 
-@Preview(name = "Paramètres", showBackground = true, widthDp = 390, heightDp = 844)
+@Preview(name = "Parametres", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 fun SettingsScreenPreview() {
-  MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = false) {
+  MelisseTheme(palette = AppThemePalette.ROSE_POUDRE, darkTheme = false) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       SettingsScreen(
         settings = AppSettings(
-          palette = AppThemePalette.BOTANIQUE,
+          palette = AppThemePalette.ROSE_POUDRE,
           themeMode = ThemeModePreference.SYSTEME,
           minNormalCycleDays = 21,
           maxNormalCycleDays = 35
@@ -404,6 +464,25 @@ fun SettingsScreenPreview() {
         onShareMedicalSummary = {},
         onBack = {}
       )
+    }
+  }
+}
+
+@Preview(name = "Symptomes Grille", showBackground = true, widthDp = 390, heightDp = 560)
+@Composable
+fun JournalSymptomsGridPreview() {
+  MelisseTheme(palette = AppThemePalette.ROSE_POUDRE, darkTheme = false) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+      Box(modifier = Modifier.padding(16.dp)) {
+        SymptomsVisualCard(
+          symptomsCatalog = PredefinedSymptoms.all,
+          symptomLevels = mapOf("Crampes pelviennes" to 2, "Maux de tête" to 1, "Fatigue intense" to 3),
+          activeCategory = SymptomCategory.CYCLE_DOULEURS,
+          onSelectCategory = {},
+          onToggleSymptom = {},
+          onAddCustomClick = {}
+        )
+      }
     }
   }
 }

@@ -13,9 +13,9 @@ enum class SmopVerdict(val label: String, val summary: String) {
 @Serializable
 enum class GlycemicCategory(val label: String) {
   NEGLIGEABLE("IG quasi nul"),
-  BAS("IG bas (<= 55)"),
+  BAS("IG bas (≤ 55)"),
   MODERE("IG modéré (56-69)"),
-  ELEVE("IG élevé (>= 70)")
+  ELEVE("IG élevé (≥ 70)")
 }
 
 @Serializable

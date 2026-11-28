@@ -8,26 +8,26 @@ import androidx.compose.ui.unit.sp
 
 val MelisseTypography = Typography(
   displaySmall = TextStyle(
-    fontFamily = FontFamily.SansSerif,
+    fontFamily = FontFamily.Serif,
     fontWeight = FontWeight.SemiBold,
-    fontSize = 32.sp,
-    lineHeight = 38.sp,
+    fontSize = 34.sp,
+    lineHeight = 40.sp,
     letterSpacing = (-0.5).sp,
     fontFeatureSettings = "tnum"
   ),
   headlineMedium = TextStyle(
-    fontFamily = FontFamily.SansSerif,
+    fontFamily = FontFamily.Serif,
     fontWeight = FontWeight.SemiBold,
-    fontSize = 24.sp,
-    lineHeight = 30.sp,
-    letterSpacing = (-0.25).sp,
+    fontSize = 26.sp,
+    lineHeight = 32.sp,
+    letterSpacing = (-0.3).sp,
     fontFeatureSettings = "tnum"
   ),
   headlineSmall = TextStyle(
-    fontFamily = FontFamily.SansSerif,
+    fontFamily = FontFamily.Serif,
     fontWeight = FontWeight.SemiBold,
-    fontSize = 20.sp,
-    lineHeight = 26.sp,
+    fontSize = 21.sp,
+    lineHeight = 27.sp,
     fontFeatureSettings = "tnum"
   ),
   titleLarge = TextStyle(

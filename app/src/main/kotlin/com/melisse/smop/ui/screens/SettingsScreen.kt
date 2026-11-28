@@ -1,15 +1,21 @@
 package com.melisse.smop.ui.screens
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,9 +27,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,13 +50,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.melisse.smop.domain.model.AppSettings
 import com.melisse.smop.domain.model.AppThemePalette
 import com.melisse.smop.domain.model.ThemeModePreference
 import com.melisse.smop.ui.components.MelisseCard
 import com.melisse.smop.ui.components.MetricTile
+import com.melisse.smop.ui.theme.LocalSmopColors
 import com.melisse.smop.ui.theme.palettePreviewSwatches
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,6 +78,8 @@ fun SettingsScreen(
   onBack: () -> Unit,
   modifier: Modifier = Modifier
 ) {
+  val smop = LocalSmopColors.current
+
   LazyColumn(
     modifier = modifier.fillMaxSize(),
     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
@@ -98,13 +110,28 @@ fun SettingsScreen(
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
           )
-          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppThemePalette.entries.forEach { palette ->
-              PaletteOptionRow(
-                palette = palette,
-                selected = settings.palette == palette,
-                onClick = { onSelectPalette(palette) }
-              )
+          Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            AppThemePalette.entries.chunked(2).forEach { pair ->
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+              ) {
+                pair.forEach { palette ->
+                  PaletteGalleryTile(
+                    palette = palette,
+                    selected = settings.palette == palette,
+                    onClick = { onSelectPalette(palette) },
+                    modifier = Modifier
+                      .weight(1f)
+                      .fillMaxHeight()
+                  )
+                }
+                if (pair.size == 1) {
+                  Spacer(Modifier.weight(1f))
+                }
+              }
             }
           }
 
@@ -200,10 +227,38 @@ fun SettingsScreen(
             color = MaterialTheme.colorScheme.onSurface
           )
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetricTile("Cycles", "$cyclesCount", modifier = Modifier.weight(1f))
-            MetricTile("Journal", "$checkInsCount j", modifier = Modifier.weight(1f))
-            MetricTile("Scans", "$scansCount", modifier = Modifier.weight(1f))
-            MetricTile("Mes plats", "$customRecipesCount", modifier = Modifier.weight(1f))
+            MetricTile(
+              label = "Cycles",
+              value = "$cyclesCount",
+              containerColor = smop.cardTintRose,
+              labelColor = smop.onCardTintRose.copy(alpha = 0.85f),
+              valueColor = smop.onCardTintRose,
+              modifier = Modifier.weight(1f)
+            )
+            MetricTile(
+              label = "Journal",
+              value = "$checkInsCount j",
+              containerColor = smop.cardTintSage,
+              labelColor = smop.onCardTintSage.copy(alpha = 0.85f),
+              valueColor = smop.onCardTintSage,
+              modifier = Modifier.weight(1f)
+            )
+            MetricTile(
+              label = "Scans",
+              value = "$scansCount",
+              containerColor = smop.cardTintSky,
+              labelColor = smop.onCardTintSky.copy(alpha = 0.85f),
+              valueColor = smop.onCardTintSky,
+              modifier = Modifier.weight(1f)
+            )
+            MetricTile(
+              label = "Mes plats",
+              value = "$customRecipesCount",
+              containerColor = smop.cardTintApricot,
+              labelColor = smop.onCardTintApricot.copy(alpha = 0.85f),
+              valueColor = smop.onCardTintApricot,
+              modifier = Modifier.weight(1f)
+            )
           }
           Text(
             text = "Toutes vos saisies restent stockées uniquement sur votre téléphone, sans compte ni télémétrie.",
@@ -212,6 +267,7 @@ fun SettingsScreen(
           )
           FilledTonalButton(
             onClick = onShareMedicalSummary,
+            shape = RoundedCornerShape(999.dp),
             modifier = Modifier
               .fillMaxWidth()
               .height(48.dp),
@@ -246,7 +302,7 @@ fun SettingsScreen(
           )
           HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
           Text(
-            text = "Mélisse v1.1.0 · Données produits via Open Food Facts · Repères nutritionnels inspirés ANSES Ciqual",
+            text = "Mélisse v1.2.0 · Données produits via Open Food Facts · Repères nutritionnels inspirés ANSES Ciqual",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
           )
@@ -257,82 +313,114 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun PaletteOptionRow(
+private fun PaletteGalleryTile(
   palette: AppThemePalette,
   selected: Boolean,
-  onClick: () -> Unit
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier
 ) {
-  val (swatchPrimary, swatchSecondary, swatchBg) = palettePreviewSwatches(palette)
+  val swatches = palettePreviewSwatches(palette)
   val borderColor by animateColorAsState(
     targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-    label = "paletteBorder"
+    animationSpec = tween(220),
+    label = "paletteTileBorder_${palette.name}"
   )
   val containerColor by animateColorAsState(
-    targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+    targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
     else MaterialTheme.colorScheme.surfaceContainerLow,
-    label = "paletteContainer"
+    animationSpec = tween(220),
+    label = "paletteTileContainer_${palette.name}"
+  )
+  val scale by animateFloatAsState(
+    targetValue = if (selected) 1.02f else 1f,
+    animationSpec = spring(
+      dampingRatio = Spring.DampingRatioMediumBouncy,
+      stiffness = Spring.StiffnessMediumLow
+    ),
+    label = "paletteTileScale_${palette.name}"
   )
 
   Surface(
     onClick = onClick,
-    modifier = Modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(14.dp),
+    modifier = modifier.graphicsLayer {
+      scaleX = scale
+      scaleY = scale
+    },
+    shape = RoundedCornerShape(18.dp),
     color = containerColor,
-    border = BorderStroke(if (selected) 1.5.dp else 1.dp, borderColor)
+    border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor)
   ) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 12.dp, vertical = 11.dp),
-      verticalAlignment = Alignment.CenterVertically
-    ) {
-      Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        SwatchCircle(swatchPrimary)
-        SwatchCircle(swatchSecondary)
-        SwatchCircle(swatchBg)
+    Column {
+      // Bandeau couleur haut montrant l'atmosphère et le trio chromatique
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(34.dp)
+          .background(swatches.hero)
+          .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.CenterStart
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            SwatchCircle(swatches.primary)
+            SwatchCircle(swatches.secondary)
+            SwatchCircle(swatches.surface)
+          }
+          if (selected) {
+            Surface(
+              shape = CircleShape,
+              color = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(20.dp)
+            ) {
+              Box(contentAlignment = Alignment.Center) {
+                Icon(
+                  Icons.Outlined.Check,
+                  contentDescription = "Sélectionné",
+                  tint = MaterialTheme.colorScheme.onPrimary,
+                  modifier = Modifier.size(13.dp)
+                )
+              }
+            }
+          }
+        }
       }
-      Spacer(Modifier.width(12.dp))
-      Column(modifier = Modifier.weight(1f)) {
+
+      Column(
+        modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+      ) {
         Text(
           text = palette.title,
           style = MaterialTheme.typography.titleSmall,
-          fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-          color = MaterialTheme.colorScheme.onSurface
+          fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+          color = MaterialTheme.colorScheme.onSurface,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis
         )
         Text(
           text = palette.subtitle,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis
         )
-      }
-      if (selected) {
-        Surface(
-          shape = CircleShape,
-          color = MaterialTheme.colorScheme.primary,
-          modifier = Modifier.size(26.dp)
-        ) {
-          Box(contentAlignment = Alignment.Center) {
-            Icon(
-              Icons.Outlined.Check,
-              contentDescription = "Sélectionné",
-              tint = MaterialTheme.colorScheme.onPrimary,
-              modifier = Modifier.size(16.dp)
-            )
-          }
-        }
       }
     }
   }
 }
 
 @Composable
-private fun SwatchCircle(color: androidx.compose.ui.graphics.Color) {
+private fun SwatchCircle(color: Color) {
   Box(
     modifier = Modifier
-      .size(20.dp)
+      .size(16.dp)
       .clip(CircleShape)
       .background(color)
-      .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), CircleShape)
+      .border(1.dp, Color.Black.copy(alpha = 0.16f), CircleShape)
   )
 }
 
@@ -344,7 +432,7 @@ private fun BoundsStepperRow(
   onIncrement: () -> Unit
 ) {
   Surface(
-    shape = RoundedCornerShape(12.dp),
+    shape = RoundedCornerShape(14.dp),
     color = MaterialTheme.colorScheme.surfaceContainerLow
   ) {
     Row(

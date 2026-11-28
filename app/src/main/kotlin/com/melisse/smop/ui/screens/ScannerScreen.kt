@@ -23,6 +23,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +36,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -70,6 +73,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
@@ -94,6 +98,7 @@ import com.melisse.smop.ui.components.NutriScorePill
 import com.melisse.smop.ui.components.ScannerHeroIllustration
 import com.melisse.smop.ui.components.SectionHeader
 import com.melisse.smop.ui.components.SmopScoreBadge
+import com.melisse.smop.ui.theme.LocalSmopColors
 import java.util.concurrent.Executors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -113,6 +118,7 @@ fun ScannerScreen(
   showLiveCamera: Boolean = true
 ) {
   val context = LocalContext.current
+  val smop = LocalSmopColors.current
   var hasCameraPermission by remember {
     mutableStateOf(
       ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
@@ -139,7 +145,7 @@ fun ScannerScreen(
   LazyColumn(
     modifier = modifier.fillMaxSize(),
     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-    verticalArrangement = Arrangement.spacedBy(16.dp)
+    verticalArrangement = Arrangement.spacedBy(14.dp)
   ) {
     item {
       Row(
@@ -181,40 +187,65 @@ fun ScannerScreen(
             }
           )
         } else {
-          MelisseCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-              horizontalAlignment = Alignment.CenterHorizontally,
-              verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-              ScannerHeroIllustration()
-              Text(
-                text = "Code-barres ou QR alimentaire",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-              )
-              Text(
-                text = "Obtenez le score SMOP, le Nutri-Score, le groupe NOVA et les sucres cachés en magasin.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-              )
-              Button(
-                onClick = {
-                  if (hasCameraPermission) {
-                    isCameraOpen = true
-                  } else {
-                    permissionLauncher.launch(Manifest.permission.CAMERA)
-                  }
-                },
+          Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = smop.heroBottom
+          ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+              Canvas(modifier = Modifier.matchParentSize()) {
+                drawRect(
+                  brush = Brush.verticalGradient(
+                    colors = listOf(smop.heroTop, smop.heroBottom)
+                  )
+                )
+                drawCircle(
+                  color = smop.heroBlobA.copy(alpha = 0.45f),
+                  radius = size.width * 0.35f,
+                  center = Offset(size.width * 0.90f, size.height * 0.18f)
+                )
+                drawCircle(
+                  color = smop.heroBlobB.copy(alpha = 0.40f),
+                  radius = size.width * 0.28f,
+                  center = Offset(size.width * 0.08f, size.height * 0.85f)
+                )
+              }
+
+              Column(
                 modifier = Modifier
                   .fillMaxWidth()
-                  .height(48.dp)
+                  .padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
               ) {
-                Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Lancer le scanner")
+                ScannerHeroIllustration()
+                Text(
+                  text = "Code-barres ou QR alimentaire",
+                  style = MaterialTheme.typography.titleMedium,
+                  color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                  text = "Obtenez le score SMOP, le Nutri-Score, le groupe NOVA et les sucres cachés en magasin.",
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(
+                  onClick = {
+                    if (hasCameraPermission) {
+                      isCameraOpen = true
+                    } else {
+                      permissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
+                  },
+                  shape = RoundedCornerShape(999.dp),
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                ) {
+                  Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
+                  Spacer(Modifier.width(8.dp))
+                  Text("Lancer le scanner")
+                }
               }
             }
           }
@@ -239,7 +270,7 @@ fun ScannerScreen(
               value = scannerState.manualBarcode,
               onValueChange = onManualBarcodeChange,
               placeholder = { Text("Ex. 3017624010701") },
-              shape = RoundedCornerShape(14.dp),
+              shape = RoundedCornerShape(16.dp),
               singleLine = true,
               keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Number,
@@ -253,6 +284,7 @@ fun ScannerScreen(
             Button(
               onClick = { onBarcodeLookup(scannerState.manualBarcode) },
               enabled = !scannerState.isLoading && scannerState.manualBarcode.length >= 4,
+              shape = RoundedCornerShape(16.dp),
               modifier = Modifier.height(54.dp)
             ) {
               if (scannerState.isLoading) {
@@ -269,7 +301,7 @@ fun ScannerScreen(
 
           if (!scannerState.errorMessage.isNullOrBlank()) {
             Surface(
-              shape = RoundedCornerShape(10.dp),
+              shape = RoundedCornerShape(12.dp),
               color = MaterialTheme.colorScheme.errorContainer
             ) {
               Text(
@@ -338,22 +370,40 @@ fun ScannerScreen(
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ScannedHistoryRow(
   product: ScannedProduct,
   onClick: () -> Unit,
   onDelete: () -> Unit
 ) {
+  val smop = LocalSmopColors.current
   MelisseCard(
     onClick = onClick,
+    cornerRadius = 20.dp,
     modifier = Modifier.fillMaxWidth()
   ) {
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+        .padding(start = 12.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
+      Surface(
+        shape = CircleShape,
+        color = smop.cardTintSage,
+        modifier = Modifier.size(40.dp)
+      ) {
+        Box(contentAlignment = Alignment.Center) {
+          Icon(
+            Icons.Outlined.QrCodeScanner,
+            contentDescription = null,
+            tint = smop.onCardTintSage,
+            modifier = Modifier.size(20.dp)
+          )
+        }
+      }
+      Spacer(Modifier.width(12.dp))
       Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
           text = product.name,
@@ -369,9 +419,9 @@ private fun ScannedHistoryRow(
           maxLines = 1,
           overflow = TextOverflow.Ellipsis
         )
-        Row(
+        FlowRow(
           horizontalArrangement = Arrangement.spacedBy(6.dp),
-          verticalAlignment = Alignment.CenterVertically
+          verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
           SmopScoreBadge(score = product.smopScore, verdict = product.verdict, compact = true)
           NutriScorePill(product.nutriscoreGrade)
@@ -498,7 +548,7 @@ private fun CameraBarcodeScannerBox(
     modifier = Modifier
       .fillMaxWidth()
       .height(280.dp)
-      .clip(RoundedCornerShape(18.dp))
+      .clip(RoundedCornerShape(22.dp))
   ) {
     AndroidView(
       factory = { previewView },

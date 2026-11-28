@@ -4,7 +4,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -42,6 +44,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -49,7 +52,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -69,6 +71,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,9 +83,11 @@ import com.melisse.smop.ui.components.EmptyStateCard
 import com.melisse.smop.ui.components.MelisseCard
 import com.melisse.smop.ui.components.MetricTile
 import com.melisse.smop.ui.components.SectionHeader
+import com.melisse.smop.ui.components.SymptomVectorGlyph
 import com.melisse.smop.ui.components.WellnessAxisGlyph
 import com.melisse.smop.ui.components.WellnessTrendChart
 import com.melisse.smop.ui.theme.LocalSmopColors
+import com.melisse.smop.ui.theme.wellnessLevelColors
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -113,9 +118,9 @@ fun JournalScreen(
   var viewMode by remember { mutableStateOf(initialMode) }
   var selectedDate by remember { mutableStateOf(today) }
   var periodDays by remember { mutableIntStateOf(14) }
+  var activeSymptomCategory by remember { mutableStateOf(SymptomCategory.CYCLE_DOULEURS) }
   var showAddSymptomDialog by remember { mutableStateOf(false) }
 
-  // Tableau chart interactive toggles & selected inspection date
   var showStressLine by remember { mutableStateOf(true) }
   var showMoodLine by remember { mutableStateOf(true) }
   var showEnergyLine by remember { mutableStateOf(true) }
@@ -149,7 +154,7 @@ fun JournalScreen(
   LazyColumn(
     modifier = modifier.fillMaxSize(),
     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-    verticalArrangement = Arrangement.spacedBy(16.dp)
+    verticalArrangement = Arrangement.spacedBy(14.dp)
   ) {
     item {
       Row(
@@ -246,54 +251,18 @@ fun JournalScreen(
       }
 
       item {
-        MelisseCard(modifier = Modifier.fillMaxWidth()) {
-          Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-          ) {
-            SectionHeader(
-              title = "Symptômes ressentis",
-              action = {
-                OutlinedButton(
-                  onClick = { showAddSymptomDialog = true },
-                  modifier = Modifier.height(44.dp)
-                ) {
-                  Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                  Spacer(Modifier.width(4.dp))
-                  Text("Autre")
-                }
-              }
-            )
-
-            val grouped = symptomsCatalog.groupBy { it.category }
-            SymptomCategory.entries.forEach { category ->
-              val items = grouped[category].orEmpty()
-              if (items.isNotEmpty()) {
-                Text(
-                  text = category.label,
-                  style = MaterialTheme.typography.labelLarge,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                FlowRow(
-                  horizontalArrangement = Arrangement.spacedBy(8.dp),
-                  verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                  items.forEach { def ->
-                    val level = symptomLevels[def.name] ?: 0
-                    SymptomChip(
-                      name = def.name,
-                      level = level,
-                      onClick = {
-                        val next = (level + 1) % 4
-                        if (next == 0) symptomLevels.remove(def.name) else symptomLevels[def.name] = next
-                      }
-                    )
-                  }
-                }
-              }
-            }
-          }
-        }
+        SymptomsVisualCard(
+          symptomsCatalog = symptomsCatalog,
+          symptomLevels = symptomLevels,
+          activeCategory = activeSymptomCategory,
+          onSelectCategory = { activeSymptomCategory = it },
+          onToggleSymptom = { name ->
+            val current = symptomLevels[name] ?: 0
+            val next = (current + 1) % 4
+            if (next == 0) symptomLevels.remove(name) else symptomLevels[name] = next
+          },
+          onAddCustomClick = { showAddSymptomDialog = true }
+        )
       }
 
       item {
@@ -307,7 +276,7 @@ fun JournalScreen(
               onValueChange = { note = it },
               label = { Text("Note de la journée (optionnel)") },
               placeholder = { Text("Repas, activité, contexte...") },
-              shape = RoundedCornerShape(14.dp),
+              shape = RoundedCornerShape(16.dp),
               modifier = Modifier.fillMaxWidth(),
               maxLines = 4
             )
@@ -325,6 +294,7 @@ fun JournalScreen(
                   )
                 )
               },
+              shape = RoundedCornerShape(999.dp),
               modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
@@ -439,6 +409,7 @@ fun JournalScreen(
       onDismiss = { showAddSymptomDialog = false },
       onAdd = { name, cat ->
         onAddCustomSymptom(name, cat)
+        activeSymptomCategory = cat
         symptomLevels[name] = 1
         showAddSymptomDialog = false
       }
@@ -513,10 +484,10 @@ private fun WeekDayStripCard(
           val bg by animateColorAsState(
             targetValue = when {
               isSelected -> MaterialTheme.colorScheme.primary
-              day == today -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+              day == today -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
               else -> MaterialTheme.colorScheme.surfaceContainerLow
             },
-            animationSpec = tween(180),
+            animationSpec = tween(200),
             label = "dayBg_$offset"
           )
           val fg = when {
@@ -528,7 +499,7 @@ private fun WeekDayStripCard(
           Surface(
             onClick = { if (!isFuture) onSelectDate(day) },
             enabled = !isFuture,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(14.dp),
             color = bg,
             modifier = Modifier
               .weight(1f)
@@ -581,11 +552,12 @@ private fun InteractiveWellnessMeter(
   onSelect: (Int) -> Unit
 ) {
   val smop = LocalSmopColors.current
-  val activeTextColor = when {
-    (if (invertColors) value <= 2 else value >= 4) -> smop.excellent
-    value == 3 -> MaterialTheme.colorScheme.tertiary
-    else -> smop.moderate
-  }
+  val (_, activeAccent, _) = wellnessLevelColors(smop, value, invertColors)
+  val animatedAccent by animateColorAsState(
+    targetValue = activeAccent,
+    animationSpec = tween(240),
+    label = "axisAccent_$axisKey"
+  )
 
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Row(
@@ -594,7 +566,7 @@ private fun InteractiveWellnessMeter(
       verticalAlignment = Alignment.CenterVertically
     ) {
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        WellnessAxisGlyph(axisKey = axisKey, tint = activeTextColor)
+        WellnessAxisGlyph(axisKey = axisKey, tint = animatedAccent)
         Text(
           text = label,
           style = MaterialTheme.typography.titleSmall,
@@ -609,54 +581,77 @@ private fun InteractiveWellnessMeter(
         Text(
           text = "$stateLabel · $value/5",
           style = MaterialTheme.typography.labelLarge,
-          color = activeTextColor
+          color = animatedAccent
         )
       }
     }
 
     Row(
       modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.spacedBy(6.dp)
+      horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
       for (step in 1..5) {
-        val filled = step <= value
         val selected = step == value
-        val stepColor by animateColorAsState(
-          targetValue = when {
-            !filled -> MaterialTheme.colorScheme.surfaceContainerLow
-            (if (invertColors) value <= 2 else value >= 4) -> smop.excellentContainer
-            value == 3 -> MaterialTheme.colorScheme.tertiaryContainer
-            else -> smop.moderateContainer
-          },
-          animationSpec = tween(200),
-          label = "meterStep_${axisKey}_$step"
-        )
-        val fgColor = when {
-          !filled -> MaterialTheme.colorScheme.onSurfaceVariant
-          (if (invertColors) value <= 2 else value >= 4) -> smop.onExcellentContainer
-          value == 3 -> MaterialTheme.colorScheme.onTertiaryContainer
-          else -> smop.onModerateContainer
+        val isBefore = step < value
+        val (stepBg, stepAccent, stepFg) = wellnessLevelColors(smop, step, invertColors)
+
+        val targetBg = when {
+          selected -> stepBg
+          isBefore -> stepBg.copy(alpha = 0.62f)
+          else -> stepBg.copy(alpha = 0.28f)
         }
+        val animBg by animateColorAsState(
+          targetValue = targetBg,
+          animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+          label = "meterStepBg_${axisKey}_$step"
+        )
+        val animBorder by animateColorAsState(
+          targetValue = if (selected) stepAccent else stepAccent.copy(alpha = if (isBefore) 0.35f else 0.16f),
+          animationSpec = tween(durationMillis = 240),
+          label = "meterStepBorder_${axisKey}_$step"
+        )
+        val animScale by animateFloatAsState(
+          targetValue = if (selected) 1.07f else 1f,
+          animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+          ),
+          label = "meterStepScale_${axisKey}_$step"
+        )
 
         Surface(
           onClick = { onSelect(step) },
           modifier = Modifier
             .weight(1f)
-            .height(44.dp),
-          shape = RoundedCornerShape(10.dp),
-          color = stepColor,
-          border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) activeTextColor else MaterialTheme.colorScheme.outlineVariant
-          )
+            .height(46.dp)
+            .graphicsLayer {
+              scaleX = animScale
+              scaleY = animScale
+            },
+          shape = RoundedCornerShape(13.dp),
+          color = animBg,
+          border = BorderStroke(if (selected) 2.dp else 1.dp, animBorder)
         ) {
-          Box(contentAlignment = Alignment.Center) {
+          Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+          ) {
             Text(
               text = step.toString(),
               style = MaterialTheme.typography.labelLarge,
               fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-              color = fgColor
+              color = if (selected || isBefore) stepFg else stepFg.copy(alpha = 0.72f)
             )
+            if (selected) {
+              Spacer(Modifier.height(2.dp))
+              Box(
+                modifier = Modifier
+                  .size(width = 14.dp, height = 3.dp)
+                  .clip(RoundedCornerShape(999.dp))
+                  .background(stepAccent)
+              )
+            }
           }
         }
       }
@@ -664,60 +659,297 @@ private fun InteractiveWellnessMeter(
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SymptomChip(
-  name: String,
-  level: Int,
-  onClick: () -> Unit
+fun SymptomsVisualCard(
+  symptomsCatalog: List<SymptomDefinition>,
+  symptomLevels: Map<String, Int>,
+  activeCategory: SymptomCategory,
+  onSelectCategory: (SymptomCategory) -> Unit,
+  onToggleSymptom: (String) -> Unit,
+  onAddCustomClick: () -> Unit
 ) {
   val smop = LocalSmopColors.current
-  val targetBg = when (level) {
-    1 -> smop.goodContainer
-    2 -> smop.moderateContainer
-    3 -> smop.limitContainer
-    else -> MaterialTheme.colorScheme.surfaceContainerLow
+  val grouped = remember(symptomsCatalog) { symptomsCatalog.groupBy { it.category } }
+  val activeItems = remember(symptomLevels, symptomsCatalog) {
+    symptomLevels.entries.sortedByDescending { it.value }
   }
-  val bg by animateColorAsState(targetValue = targetBg, animationSpec = tween(180), label = "symptomBg")
-  val fg = when (level) {
-    1 -> smop.onGoodContainer
-    2 -> smop.onModerateContainer
-    3 -> smop.onLimitContainer
-    else -> MaterialTheme.colorScheme.onSurface
+
+  MelisseCard(modifier = Modifier.fillMaxWidth()) {
+    Column(
+      modifier = Modifier.padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+      SectionHeader(
+        title = "Symptômes ressentis",
+        action = {
+          FilledTonalButton(
+            onClick = onAddCustomClick,
+            modifier = Modifier.height(40.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp)
+          ) {
+            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text("Autre")
+          }
+        }
+      )
+
+      // Résumé compact des symptômes sélectionnés aujourd'hui
+      AnimatedVisibility(
+        visible = activeItems.isNotEmpty(),
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically()
+      ) {
+        Surface(
+          shape = RoundedCornerShape(16.dp),
+          color = smop.heroBottom,
+          modifier = Modifier.fillMaxWidth()
+        ) {
+          Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+          ) {
+            Text(
+              text = "Actifs aujourd'hui (${activeItems.size})",
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+              verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+              activeItems.forEach { (name, level) ->
+                val (pillBg, pillAccent, pillFg) = symptomLevelStyle(smop, level)
+                Surface(
+                  shape = RoundedCornerShape(999.dp),
+                  color = pillBg,
+                  modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .clickable { onToggleSymptom(name) }
+                ) {
+                  Row(
+                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                  ) {
+                    Text(
+                      text = name,
+                      style = MaterialTheme.typography.labelSmall,
+                      fontWeight = FontWeight.SemiBold,
+                      color = pillFg
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                      repeat(level) {
+                        Box(
+                          modifier = Modifier
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(pillAccent)
+                        )
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Onglets catégories compacts colorés
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+      ) {
+        SymptomCategory.entries.forEach { cat ->
+          val selected = activeCategory == cat
+          val catCount = grouped[cat].orEmpty().count { (symptomLevels[it.name] ?: 0) > 0 }
+          val (catBg, catFg) = when (cat) {
+            SymptomCategory.CYCLE_DOULEURS -> smop.cardTintRose to smop.onCardTintRose
+            SymptomCategory.METABOLIQUE_DIGESTION -> smop.cardTintSage to smop.onCardTintSage
+            SymptomCategory.PEAU_HORMONAL -> smop.cardTintLilac to smop.onCardTintLilac
+          }
+          val pillColor by animateColorAsState(
+            targetValue = if (selected) catBg else MaterialTheme.colorScheme.surfaceContainerLow,
+            animationSpec = tween(200),
+            label = "symCatBg_${cat.name}"
+          )
+          Surface(
+            onClick = { onSelectCategory(cat) },
+            modifier = Modifier.weight(1f),
+            shape = RoundedCornerShape(14.dp),
+            color = pillColor,
+            border = if (selected) BorderStroke(1.5.dp, catFg.copy(alpha = 0.45f)) else null
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp),
+              horizontalArrangement = Arrangement.Center,
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Text(
+                text = cat.shortLabel,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) catFg else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+              )
+              if (catCount > 0) {
+                Spacer(Modifier.width(4.dp))
+                Box(
+                  modifier = Modifier
+                    .size(16.dp)
+                    .clip(CircleShape)
+                    .background(if (selected) catFg else MaterialTheme.colorScheme.primary),
+                  contentAlignment = Alignment.Center
+                ) {
+                  Text(
+                    text = catCount.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White
+                  )
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Grille visuelle 3 colonnes de tuiles illustrées
+      AnimatedContent(
+        targetState = activeCategory,
+        transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+        label = "symptomCategoryGrid"
+      ) { category ->
+        val catItems = grouped[category].orEmpty()
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          catItems.chunked(3).forEach { rowItems ->
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+              rowItems.forEach { def ->
+                val level = symptomLevels[def.name] ?: 0
+                SymptomGridTile(
+                  name = def.name,
+                  level = level,
+                  onClick = { onToggleSymptom(def.name) },
+                  modifier = Modifier.weight(1f)
+                )
+              }
+              repeat(3 - rowItems.size) {
+                Spacer(modifier = Modifier.weight(1f))
+              }
+            }
+          }
+        }
+      }
+    }
   }
-  val border = when (level) {
-    1 -> smop.good.copy(alpha = 0.55f)
-    2 -> smop.moderate.copy(alpha = 0.65f)
-    3 -> smop.limit.copy(alpha = 0.75f)
-    else -> MaterialTheme.colorScheme.outlineVariant
+}
+
+private fun symptomLevelStyle(
+  smop: com.melisse.smop.ui.theme.SmopSemanticColors,
+  level: Int
+): Triple<Color, Color, Color> = when (level) {
+  1 -> Triple(smop.wellnessL2Bg, smop.wellnessL2Accent, smop.wellnessL2Fg)
+  2 -> Triple(smop.wellnessL3Bg, smop.wellnessL3Accent, smop.wellnessL3Fg)
+  else -> Triple(smop.wellnessL5Bg, smop.wellnessL5Accent, smop.wellnessL5Fg)
+}
+
+@Composable
+private fun SymptomGridTile(
+  name: String,
+  level: Int,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier
+) {
+  val smop = LocalSmopColors.current
+  val isSelected = level > 0
+  val (targetBg, accent, fg) = if (isSelected) {
+    symptomLevelStyle(smop, level)
+  } else {
+    Triple(
+      MaterialTheme.colorScheme.surfaceContainerLow,
+      MaterialTheme.colorScheme.onSurfaceVariant,
+      MaterialTheme.colorScheme.onSurface
+    )
   }
+  val bg by animateColorAsState(
+    targetValue = targetBg,
+    animationSpec = tween(220),
+    label = "symTileBg_$name"
+  )
+  val scale by animateFloatAsState(
+    targetValue = if (isSelected) 1.03f else 1f,
+    animationSpec = spring(
+      dampingRatio = Spring.DampingRatioMediumBouncy,
+      stiffness = Spring.StiffnessMediumLow
+    ),
+    label = "symTileScale_$name"
+  )
 
   Surface(
     onClick = onClick,
-    shape = RoundedCornerShape(999.dp),
+    modifier = modifier
+      .height(94.dp)
+      .graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+      },
+    shape = RoundedCornerShape(18.dp),
     color = bg,
-    border = BorderStroke(1.dp, border)
+    border = if (isSelected) BorderStroke(1.5.dp, accent.copy(alpha = 0.72f)) else null
   ) {
-    Row(
-      modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(6.dp)
+    Box(
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(8.dp)
     ) {
-      Text(
-        text = name,
-        style = MaterialTheme.typography.labelMedium,
-        color = fg
-      )
-      if (level > 0) {
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+      if (isSelected) {
+        Row(
+          modifier = Modifier.align(Alignment.TopEnd),
+          horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
           repeat(level) {
             Box(
               modifier = Modifier
                 .size(5.dp)
                 .clip(CircleShape)
-                .background(fg)
+                .background(accent)
             )
           }
         }
+      }
+
+      Column(
+        modifier = Modifier.align(Alignment.Center),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+      ) {
+        Surface(
+          shape = CircleShape,
+          color = if (isSelected) MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+          else MaterialTheme.colorScheme.surface,
+          modifier = Modifier.size(36.dp)
+        ) {
+          Box(contentAlignment = Alignment.Center) {
+            SymptomVectorGlyph(
+              symptomName = name,
+              tint = if (isSelected) accent else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+          }
+        }
+        Text(
+          text = name,
+          style = MaterialTheme.typography.labelSmall,
+          fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+          color = fg,
+          textAlign = TextAlign.Center,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis
+        )
       }
     }
   }
@@ -745,12 +977,35 @@ private fun WellnessSummaryMetricsCard(logs: List<DailyCheckIn>) {
         MetricTile(
           label = "Stress",
           value = String.format(Locale.FRANCE, "%.1f/5", avgStress),
-          modifier = Modifier.weight(1f),
-          valueColor = if (avgStress >= 3.5) smop.moderate else smop.excellent
+          containerColor = smop.cardTintApricot,
+          labelColor = smop.onCardTintApricot.copy(alpha = 0.85f),
+          valueColor = if (avgStress >= 3.5) smop.wellnessAlert else smop.wellnessL1Fg,
+          modifier = Modifier.weight(1f)
         )
-        MetricTile("Humeur", String.format(Locale.FRANCE, "%.1f/5", avgMood), modifier = Modifier.weight(1f))
-        MetricTile("Énergie", String.format(Locale.FRANCE, "%.1f/5", avgEnergy), modifier = Modifier.weight(1f))
-        MetricTile("Sommeil", String.format(Locale.FRANCE, "%.1f/5", avgSleep), modifier = Modifier.weight(1f))
+        MetricTile(
+          label = "Humeur",
+          value = String.format(Locale.FRANCE, "%.1f/5", avgMood),
+          containerColor = smop.cardTintRose,
+          labelColor = smop.onCardTintRose.copy(alpha = 0.85f),
+          valueColor = smop.onCardTintRose,
+          modifier = Modifier.weight(1f)
+        )
+        MetricTile(
+          label = "Énergie",
+          value = String.format(Locale.FRANCE, "%.1f/5", avgEnergy),
+          containerColor = smop.cardTintSky,
+          labelColor = smop.onCardTintSky.copy(alpha = 0.85f),
+          valueColor = smop.onCardTintSky,
+          modifier = Modifier.weight(1f)
+        )
+        MetricTile(
+          label = "Sommeil",
+          value = String.format(Locale.FRANCE, "%.1f/5", avgSleep),
+          containerColor = smop.cardTintLilac,
+          labelColor = smop.onCardTintLilac.copy(alpha = 0.85f),
+          valueColor = smop.onCardTintLilac,
+          modifier = Modifier.weight(1f)
+        )
       }
     }
   }
@@ -783,7 +1038,7 @@ private fun InteractiveWellnessChartCard(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
       ) {
-        ChartSeriesChip("Stress", showStress, smop.moderate, onToggleStress)
+        ChartSeriesChip("Stress", showStress, smop.wellnessAlert, onToggleStress)
         ChartSeriesChip("Humeur", showMood, MaterialTheme.colorScheme.primary, onToggleMood)
         ChartSeriesChip("Énergie", showEnergy, MaterialTheme.colorScheme.tertiary, onToggleEnergy)
         ChartSeriesChip("Sommeil", showSleep, MaterialTheme.colorScheme.secondary, onToggleSleep)
@@ -990,11 +1245,7 @@ private fun WellnessMatrixTableCard(
 @Composable
 private fun ScoreDotCell(score: Int, invert: Boolean, modifier: Modifier = Modifier) {
   val smop = LocalSmopColors.current
-  val (bg, fg) = when {
-    (if (invert) score <= 2 else score >= 4) -> smop.excellentContainer to smop.onExcellentContainer
-    score == 3 -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-    else -> smop.moderateContainer to smop.onModerateContainer
-  }
+  val (bg, _, fg) = wellnessLevelColors(smop, score, invert)
   Box(modifier = modifier, contentAlignment = Alignment.Center) {
     Box(
       modifier = Modifier

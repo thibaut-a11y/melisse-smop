@@ -1,11 +1,17 @@
 package com.melisse.smop.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -66,6 +72,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -74,11 +83,14 @@ import com.melisse.smop.domain.model.DailyCheckIn
 import com.melisse.smop.domain.model.MealType
 import com.melisse.smop.domain.model.RecipeItem
 import com.melisse.smop.domain.model.SmopVerdict
+import com.melisse.smop.ui.components.DishIllustrationEmblem
 import com.melisse.smop.ui.components.EmptyStateCard
 import com.melisse.smop.ui.components.MealMomentGlyph
 import com.melisse.smop.ui.components.MelisseCard
 import com.melisse.smop.ui.components.MetricTile
 import com.melisse.smop.ui.components.SmopScoreBadge
+import com.melisse.smop.ui.components.mealTypeCardColors
+import com.melisse.smop.ui.theme.LocalSmopColors
 import java.time.LocalTime
 
 private enum class MealFilterSegment {
@@ -185,7 +197,8 @@ fun MealsScreen(
             editingRecipe = null
             showCreateSheet = true
           },
-          modifier = Modifier.height(44.dp)
+          shape = RoundedCornerShape(999.dp),
+          modifier = Modifier.height(42.dp)
         ) {
           Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(Modifier.width(4.dp))
@@ -225,7 +238,7 @@ fun MealsScreen(
             }
           },
           placeholder = { Text("Rechercher un plat...", maxLines = 1) },
-          shape = RoundedCornerShape(14.dp),
+          shape = RoundedCornerShape(16.dp),
           singleLine = true,
           modifier = Modifier.weight(1f)
         )
@@ -293,67 +306,60 @@ fun MealsScreen(
     item {
       LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-          FilterChip(
+          MealSegmentPill(
+            label = "Tout",
+            mealType = null,
             selected = segment == MealFilterSegment.TOUT,
-            onClick = { segment = MealFilterSegment.TOUT },
-            label = { Text("Tout") },
-            colors = chipColors,
-            modifier = Modifier.height(40.dp)
+            onClick = { segment = MealFilterSegment.TOUT }
           )
         }
         item {
-          FilterChip(
+          MealSegmentPill(
+            label = MealType.PETIT_DEJEUNER.shortLabel,
+            mealType = MealType.PETIT_DEJEUNER,
             selected = segment == MealFilterSegment.PETIT_DEJ,
-            onClick = { segment = MealFilterSegment.PETIT_DEJ },
-            label = { Text(MealType.PETIT_DEJEUNER.shortLabel) },
-            colors = chipColors,
-            modifier = Modifier.height(40.dp)
+            onClick = { segment = MealFilterSegment.PETIT_DEJ }
           )
         }
         item {
-          FilterChip(
+          MealSegmentPill(
+            label = MealType.DEJEUNER.shortLabel,
+            mealType = MealType.DEJEUNER,
             selected = segment == MealFilterSegment.DEJEUNER,
-            onClick = { segment = MealFilterSegment.DEJEUNER },
-            label = { Text(MealType.DEJEUNER.shortLabel) },
-            colors = chipColors,
-            modifier = Modifier.height(40.dp)
+            onClick = { segment = MealFilterSegment.DEJEUNER }
           )
         }
         item {
-          FilterChip(
+          MealSegmentPill(
+            label = MealType.COLLATION.shortLabel,
+            mealType = MealType.COLLATION,
             selected = segment == MealFilterSegment.COLLATION,
-            onClick = { segment = MealFilterSegment.COLLATION },
-            label = { Text(MealType.COLLATION.shortLabel) },
-            colors = chipColors,
-            modifier = Modifier.height(40.dp)
+            onClick = { segment = MealFilterSegment.COLLATION }
           )
         }
         item {
-          FilterChip(
+          MealSegmentPill(
+            label = MealType.DINER.shortLabel,
+            mealType = MealType.DINER,
             selected = segment == MealFilterSegment.DINER,
-            onClick = { segment = MealFilterSegment.DINER },
-            label = { Text(MealType.DINER.shortLabel) },
-            colors = chipColors,
-            modifier = Modifier.height(40.dp)
+            onClick = { segment = MealFilterSegment.DINER }
           )
         }
         item {
           val customCount = recipes.count { it.isCustom }
-          FilterChip(
+          MealSegmentPill(
+            label = if (customCount > 0) "Mes plats ($customCount)" else "Mes plats",
+            mealType = null,
             selected = segment == MealFilterSegment.MES_PLATS,
-            onClick = { segment = MealFilterSegment.MES_PLATS },
-            label = { Text(if (customCount > 0) "Mes plats ($customCount)" else "Mes plats") },
-            colors = chipColors,
-            modifier = Modifier.height(40.dp)
+            onClick = { segment = MealFilterSegment.MES_PLATS }
           )
         }
         item {
-          FilterChip(
+          MealSegmentPill(
+            label = "Favoris (${favoriteIds.size})",
+            mealType = null,
             selected = segment == MealFilterSegment.FAVORIS,
-            onClick = { segment = MealFilterSegment.FAVORIS },
-            label = { Text("Favoris (${favoriteIds.size})") },
-            colors = chipColors,
-            modifier = Modifier.height(40.dp)
+            onClick = { segment = MealFilterSegment.FAVORIS }
           )
         }
       }
@@ -470,44 +476,125 @@ fun MealsScreen(
 }
 
 @Composable
+private fun MealSegmentPill(
+  label: String,
+  mealType: MealType?,
+  selected: Boolean,
+  onClick: () -> Unit
+) {
+  val smop = LocalSmopColors.current
+  val colors = mealType?.let { mealTypeCardColors(it, smop) }
+  val bg = when {
+    selected && colors != null -> colors.cardBg
+    selected -> MaterialTheme.colorScheme.primaryContainer
+    else -> MaterialTheme.colorScheme.surface
+  }
+  val fg = when {
+    selected && colors != null -> colors.cardFg
+    selected -> MaterialTheme.colorScheme.onPrimaryContainer
+    else -> MaterialTheme.colorScheme.onSurfaceVariant
+  }
+
+  Surface(
+    onClick = onClick,
+    shape = RoundedCornerShape(14.dp),
+    color = bg,
+    border = if (selected) {
+      BorderStroke(1.5.dp, (colors?.accent ?: MaterialTheme.colorScheme.primary).copy(alpha = 0.65f))
+    } else {
+      BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+    },
+    modifier = Modifier.height(40.dp)
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 12.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+      if (mealType != null) {
+        MealMomentGlyph(
+          mealType = mealType,
+          tint = if (selected) (colors?.accent ?: fg) else MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.size(16.dp)
+        )
+      }
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelLarge,
+        color = fg
+      )
+    }
+  }
+}
+
+@Composable
 private fun ContextualSuggestionBanner(
   recipe: RecipeItem,
   onClick: () -> Unit
 ) {
-  MelisseCard(
+  val smop = LocalSmopColors.current
+  val mealColors = mealTypeCardColors(recipe.mealType, smop)
+
+  Surface(
     onClick = onClick,
-    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+    shape = RoundedCornerShape(24.dp),
+    color = smop.heroBottom,
     modifier = Modifier.fillMaxWidth()
   ) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(14.dp),
-      verticalAlignment = Alignment.CenterVertically
-    ) {
-      MealMomentGlyph(
-        mealType = recipe.mealType,
-        tint = MaterialTheme.colorScheme.onPrimaryContainer
-      )
-      Spacer(Modifier.width(12.dp))
-      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-          text = "Suggestion du moment",
-          style = MaterialTheme.typography.labelMedium,
-          color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+    Box(modifier = Modifier.fillMaxWidth()) {
+      Canvas(modifier = Modifier.matchParentSize()) {
+        drawRect(
+          brush = Brush.verticalGradient(
+            colors = listOf(smop.heroTop, smop.heroBottom)
+          )
         )
-        Text(
-          text = recipe.title,
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.onPrimaryContainer
+        drawCircle(
+          color = smop.heroBlobA.copy(alpha = 0.42f),
+          radius = size.height * 0.85f,
+          center = Offset(size.width * 0.92f, size.height * 0.25f)
         )
       }
-      Spacer(Modifier.width(8.dp))
-      Text(
-        text = "${recipe.prepMinutes} min",
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onPrimaryContainer
-      )
+
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        DishIllustrationEmblem(
+          recipeTitle = recipe.title,
+          mealType = recipe.mealType,
+          containerColor = mealColors.emblemBg,
+          iconColor = mealColors.cardFg,
+          accentColor = mealColors.accent,
+          size = 52.dp
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Text(
+            text = "Suggestion du moment",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+          )
+          Text(
+            text = recipe.title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+          )
+        }
+        Spacer(Modifier.width(8.dp))
+        Surface(
+          shape = RoundedCornerShape(999.dp),
+          color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+        ) {
+          Text(
+            text = "${recipe.prepMinutes} min",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+          )
+        }
+      }
     }
   }
 }
@@ -519,78 +606,121 @@ private fun RecipeCard(
   onToggleFavorite: () -> Unit,
   onClick: () -> Unit
 ) {
+  val smop = LocalSmopColors.current
+  val colors = mealTypeCardColors(recipe.mealType, smop)
   val verdict = if (recipe.smopScore >= 75) SmopVerdict.TRES_ADAPTE else SmopVerdict.ADAPTE
+  val heartScale by animateFloatAsState(
+    targetValue = if (isFavorite) 1.15f else 1f,
+    animationSpec = spring(
+      dampingRatio = Spring.DampingRatioMediumBouncy,
+      stiffness = Spring.StiffnessMediumLow
+    ),
+    label = "favScale_${recipe.id}"
+  )
 
-  MelisseCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
-      ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-          ) {
-            MealMomentGlyph(mealType = recipe.mealType, modifier = Modifier.size(16.dp))
-            Text(
-              text = recipe.mealType.label,
-              style = MaterialTheme.typography.labelSmall,
-              color = MaterialTheme.colorScheme.primary
-            )
-            if (recipe.isCustom) {
-              Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer
-              ) {
-                Text(
-                  text = "Perso",
-                  style = MaterialTheme.typography.labelSmall,
-                  color = MaterialTheme.colorScheme.onSecondaryContainer,
-                  modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                )
+  MelisseCard(
+    onClick = onClick,
+    containerColor = colors.cardBg,
+    cornerRadius = 22.dp,
+    modifier = Modifier.fillMaxWidth()
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(start = 12.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      DishIllustrationEmblem(
+        recipeTitle = recipe.title,
+        mealType = recipe.mealType,
+        containerColor = colors.emblemBg,
+        iconColor = colors.cardFg,
+        accentColor = colors.accent,
+        size = 54.dp
+      )
+      Spacer(Modifier.width(12.dp))
+      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.Top
+        ) {
+          Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+              MealMomentGlyph(
+                mealType = recipe.mealType,
+                tint = colors.accent,
+                modifier = Modifier.size(15.dp)
+              )
+              Text(
+                text = recipe.mealType.label,
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.accent
+              )
+              if (recipe.isCustom) {
+                Surface(
+                  shape = RoundedCornerShape(999.dp),
+                  color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+                ) {
+                  Text(
+                    text = "Perso",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.cardFg,
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                  )
+                }
               }
             }
+            Text(
+              text = recipe.title,
+              style = MaterialTheme.typography.titleMedium,
+              color = colors.cardFg
+            )
+          }
+          IconButton(
+            onClick = onToggleFavorite,
+            modifier = Modifier
+              .size(44.dp)
+              .graphicsLayer {
+                scaleX = heartScale
+                scaleY = heartScale
+              }
+          ) {
+            Icon(
+              imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+              contentDescription = if (isFavorite) "Retirer des favoris" else "Ajouter aux favoris",
+              tint = if (isFavorite) smop.cyclePeriod else colors.cardFg.copy(alpha = 0.72f)
+            )
+          }
+        }
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          SmopScoreBadge(score = recipe.smopScore, verdict = verdict, compact = true)
+          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(
+              Icons.Outlined.Schedule,
+              contentDescription = null,
+              modifier = Modifier.size(14.dp),
+              tint = colors.cardFg.copy(alpha = 0.82f)
+            )
+            Text(
+              text = "${recipe.prepMinutes} min",
+              style = MaterialTheme.typography.labelMedium,
+              color = colors.cardFg.copy(alpha = 0.88f)
+            )
           }
           Text(
-            text = recipe.title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface
-          )
-        }
-        IconButton(onClick = onToggleFavorite, modifier = Modifier.size(48.dp)) {
-          Icon(
-            imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            contentDescription = if (isFavorite) "Retirer des favoris" else "Ajouter aux favoris",
-            tint = if (isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
-          )
-        }
-      }
-
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        SmopScoreBadge(score = recipe.smopScore, verdict = verdict, compact = true)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-          Icon(
-            Icons.Outlined.Schedule,
-            contentDescription = null,
-            modifier = Modifier.size(15.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-          )
-          Text(
-            text = "${recipe.prepMinutes} min",
+            text = "${recipe.proteinG} g prot. · ${recipe.glycemicLabel}",
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = colors.cardFg.copy(alpha = 0.88f)
           )
         }
-        Text(
-          text = "${recipe.proteinG} g prot. · ${recipe.glycemicLabel}",
-          style = MaterialTheme.typography.labelMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
       }
     }
   }

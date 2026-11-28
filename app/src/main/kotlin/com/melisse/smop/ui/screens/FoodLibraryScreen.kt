@@ -8,6 +8,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -33,14 +34,14 @@ import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,19 +67,23 @@ import com.melisse.smop.domain.model.FoodItem
 import com.melisse.smop.domain.model.OffSearchHit
 import com.melisse.smop.domain.model.SmopVerdict
 import com.melisse.smop.ui.OffSearchUiState
+import com.melisse.smop.ui.components.CompactGlycemicMeter
 import com.melisse.smop.ui.components.EmptyStateCard
+import com.melisse.smop.ui.components.FoodCategoryEmblem
 import com.melisse.smop.ui.components.GlycemicIndexBar
 import com.melisse.smop.ui.components.MelisseCard
 import com.melisse.smop.ui.components.MetricTile
 import com.melisse.smop.ui.components.NovaBadge
 import com.melisse.smop.ui.components.NutriScorePill
 import com.melisse.smop.ui.components.SmopScoreBadge
+import com.melisse.smop.ui.components.foodCategoryStyle
+import com.melisse.smop.ui.theme.LocalSmopColors
 import java.util.Locale
 
 private enum class FoodQuickFilter(val label: String) {
   TOUS("Tout"),
   TRES_ADAPTE("Très adaptés (75+)"),
-  IG_BAS("IG bas (<= 55)"),
+  IG_BAS("IG bas (≤ 55)"),
   ANTI_INF("Anti-inflammatoires"),
   A_LIMITER("À limiter")
 }
@@ -108,6 +113,7 @@ fun FoodLibraryScreen(
   var sortOrder by remember { mutableStateOf(FoodSortOrder.SCORE) }
   var filtersExpanded by remember { mutableStateOf(false) }
 
+  val smop = LocalSmopColors.current
   val categories = remember(foods) {
     listOf("Tout") + foods.map { it.category }.distinct()
   }
@@ -190,8 +196,8 @@ fun FoodLibraryScreen(
               }
             }
           },
-          placeholder = { Text("Rechercher un aliment...") },
-          shape = RoundedCornerShape(14.dp),
+          placeholder = { Text("Rechercher un aliment...", maxLines = 1) },
+          shape = RoundedCornerShape(16.dp),
           singleLine = true,
           modifier = Modifier.weight(1f)
         )
@@ -277,13 +283,49 @@ fun FoodLibraryScreen(
     item {
       LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(categories) { cat ->
-          FilterChip(
-            selected = selectedCategory == cat,
+          val selected = selectedCategory == cat
+          val catStyle = if (cat == "Tout") null else foodCategoryStyle(cat, smop)
+          val pillBg = when {
+            selected && catStyle != null -> catStyle.cardBg
+            selected -> MaterialTheme.colorScheme.primaryContainer
+            else -> MaterialTheme.colorScheme.surface
+          }
+          val pillFg = when {
+            selected && catStyle != null -> catStyle.cardFg
+            selected -> MaterialTheme.colorScheme.onPrimaryContainer
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+          }
+          val pillAccent = catStyle?.accent ?: MaterialTheme.colorScheme.primary
+
+          Surface(
             onClick = { selectedCategory = cat },
-            label = { Text(cat) },
-            colors = chipColors,
+            shape = RoundedCornerShape(14.dp),
+            color = pillBg,
+            border = if (selected) {
+              BorderStroke(1.5.dp, pillAccent.copy(alpha = 0.65f))
+            } else {
+              BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+            },
             modifier = Modifier.height(40.dp)
-          )
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 12.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+              FoodCategoryEmblem(
+                category = cat,
+                iconColor = if (selected) pillFg else MaterialTheme.colorScheme.onSurfaceVariant,
+                accentColor = pillAccent,
+                size = 18.dp
+              )
+              Text(
+                text = cat,
+                style = MaterialTheme.typography.labelLarge,
+                color = pillFg
+              )
+            }
+          }
         }
       }
     }
@@ -420,18 +462,41 @@ private fun FoodSummaryCard(
   food: FoodItem,
   onClick: () -> Unit
 ) {
-  MelisseCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+  val smop = LocalSmopColors.current
+  val catStyle = foodCategoryStyle(food.category, smop)
+
+  MelisseCard(
+    onClick = onClick,
+    cornerRadius = 20.dp,
+    modifier = Modifier.fillMaxWidth()
+  ) {
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(14.dp),
+        .padding(horizontal = 12.dp, vertical = 12.dp),
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically
     ) {
+      Surface(
+        shape = RoundedCornerShape(15.dp),
+        color = catStyle.cardBg,
+        modifier = Modifier.size(46.dp)
+      ) {
+        Box(contentAlignment = Alignment.Center) {
+          FoodCategoryEmblem(
+            category = food.category,
+            iconColor = catStyle.cardFg,
+            accentColor = catStyle.accent,
+            size = 24.dp
+          )
+        }
+      }
+      Spacer(Modifier.width(12.dp))
       Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
           text = food.name,
           style = MaterialTheme.typography.titleSmall,
+          fontWeight = FontWeight.SemiBold,
           color = MaterialTheme.colorScheme.onSurface
         )
         Text(
@@ -439,26 +504,19 @@ private fun FoodSummaryCard(
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          Text(
-            text = "IG ${food.glycemicIndex}",
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary
-          )
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+          CompactGlycemicMeter(glycemicIndex = food.glycemicIndex)
           Text(
             text = String.format(Locale.FRANCE, "CG %.1f", food.glycemicLoad),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-          )
-          Text(
-            text = String.format(Locale.FRANCE, "%.0f g gluc. · %.0f g fib.", food.carbs, food.fiber),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
           )
         }
       }
-      Spacer(Modifier.width(10.dp))
+      Spacer(Modifier.width(8.dp))
       SmopScoreBadge(score = food.smopScore, verdict = food.verdict, compact = true)
     }
   }
@@ -470,9 +528,8 @@ private fun OffSearchHitRow(hit: OffSearchHit, onClick: () -> Unit) {
     modifier = Modifier
       .fillMaxWidth()
       .clickable(onClick = onClick),
-    shape = RoundedCornerShape(10.dp),
-    color = MaterialTheme.colorScheme.surface,
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    shape = RoundedCornerShape(14.dp),
+    color = MaterialTheme.colorScheme.surface
   ) {
     Row(
       modifier = Modifier
@@ -640,9 +697,8 @@ private fun FoodDetailContent(
             modifier = Modifier
               .fillMaxWidth()
               .clickable { onSelectAlternative(alt) },
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow
           ) {
             Row(
               modifier = Modifier

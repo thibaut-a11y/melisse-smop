@@ -19,10 +19,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,14 +35,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.melisse.smop.domain.logic.FrenchTextSearch
 import com.melisse.smop.domain.model.CycleStatus
 import com.melisse.smop.domain.model.DailyCheckIn
 import com.melisse.smop.domain.model.MealType
 import com.melisse.smop.ui.theme.LocalSmopColors
+import com.melisse.smop.ui.theme.SmopSemanticColors
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -48,6 +54,58 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+
+@Immutable
+data class CardVisualColors(
+  val cardBg: Color,
+  val cardFg: Color,
+  val emblemBg: Color,
+  val accent: Color
+)
+
+fun mealTypeCardColors(mealType: MealType, smop: SmopSemanticColors): CardVisualColors = when (mealType) {
+  MealType.PETIT_DEJEUNER -> CardVisualColors(
+    cardBg = smop.cardTintApricot,
+    cardFg = smop.onCardTintApricot,
+    emblemBg = smop.wellnessL3Bg,
+    accent = smop.wellnessL4Accent
+  )
+  MealType.DEJEUNER -> CardVisualColors(
+    cardBg = smop.cardTintSage,
+    cardFg = smop.onCardTintSage,
+    emblemBg = smop.excellentContainer,
+    accent = smop.excellent
+  )
+  MealType.COLLATION -> CardVisualColors(
+    cardBg = smop.cardTintRose,
+    cardFg = smop.onCardTintRose,
+    emblemBg = smop.heroTop,
+    accent = smop.cyclePeriod
+  )
+  MealType.DINER -> CardVisualColors(
+    cardBg = smop.cardTintLilac,
+    cardFg = smop.onCardTintLilac,
+    emblemBg = smop.cardTintSky,
+    accent = smop.cycleLong
+  )
+}
+
+fun foodCategoryStyle(category: String, smop: SmopSemanticColors): CardVisualColors {
+  val key = FrenchTextSearch.normalize(category)
+  return when {
+    key.contains("legume") -> CardVisualColors(smop.cardTintSage, smop.onCardTintSage, smop.excellentContainer, smop.excellent)
+    key.contains("legumineuse") -> CardVisualColors(smop.cardTintSage, smop.onCardTintSage, smop.goodContainer, smop.good)
+    key.contains("feculent") -> CardVisualColors(smop.cardTintApricot, smop.onCardTintApricot, smop.wellnessL3Bg, smop.wellnessL3Accent)
+    key.contains("fruit") -> CardVisualColors(smop.cardTintRose, smop.onCardTintRose, smop.heroTop, smop.cyclePeriod)
+    key.contains("proteine") -> CardVisualColors(smop.cardTintRose, smop.onCardTintRose, smop.wellnessL4Bg, smop.wellnessL4Accent)
+    key.contains("laitier") -> CardVisualColors(smop.cardTintSky, smop.onCardTintSky, smop.excellentContainer, smop.wellnessMedium)
+    key.contains("oleagineux") -> CardVisualColors(smop.cardTintApricot, smop.onCardTintApricot, smop.moderateContainer, smop.moderate)
+    key.contains("douceur") -> CardVisualColors(smop.cardTintLilac, smop.onCardTintLilac, smop.heroTop, smop.cycleLong)
+    key.contains("boisson") -> CardVisualColors(smop.cardTintSky, smop.onCardTintSky, smop.excellentContainer, smop.wellnessMedium)
+    key.contains("condiment") -> CardVisualColors(smop.cardTintSage, smop.onCardTintSage, smop.wellnessL2Bg, smop.wellnessL2Accent)
+    else -> CardVisualColors(smop.cardTintLilac, smop.onCardTintLilac, smop.cardTintSky, smop.wellnessMedium)
+  }
+}
 
 @Composable
 fun CycleDialCanvas(
@@ -69,14 +127,13 @@ fun CycleDialCanvas(
 
   val startAngle = 120f
   val totalDialSweep = 300f
-  val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+  val trackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
   val normalZoneColor = smop.excellentContainer
-  val periodColor = MaterialTheme.colorScheme.secondary
+  val periodColor = smop.cyclePeriod
   val progressColor = when (status) {
     CycleStatus.TROP_COURT -> smop.cycleShort
     CycleStatus.TROP_LONG -> smop.cycleLong
-    CycleStatus.NORMAL -> smop.cycleNormal
-    CycleStatus.EN_COURS -> MaterialTheme.colorScheme.primary
+    CycleStatus.NORMAL, CycleStatus.EN_COURS -> smop.cycleNormal
   }
   val markerColor = MaterialTheme.colorScheme.outline
   val surfaceColor = MaterialTheme.colorScheme.surface
@@ -93,14 +150,14 @@ fun CycleDialCanvas(
       "Cycle court (< $minNormalDays j)"
     )
     else -> Triple(
-      MaterialTheme.colorScheme.primaryContainer,
-      MaterialTheme.colorScheme.onPrimaryContainer,
+      surfaceColor.copy(alpha = 0.90f),
+      MaterialTheme.colorScheme.onSurface,
       "Cycle en cours"
     )
   }
 
   Box(
-    modifier = modifier.size(196.dp),
+    modifier = modifier.size(200.dp),
     contentAlignment = Alignment.Center
   ) {
     Canvas(modifier = Modifier.fillMaxSize()) {
@@ -108,8 +165,15 @@ fun CycleDialCanvas(
       val inset = strokePx / 2f + 10.dp.toPx()
       val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
       val topLeft = Offset(inset, inset)
+      val center = Offset(size.width / 2f, size.height / 2f)
 
-      // Base full track
+      // Halo central doux pour détacher le cadran sur le dégradé hero
+      drawCircle(
+        color = surfaceColor.copy(alpha = 0.72f),
+        radius = size.minDimension * 0.43f,
+        center = center
+      )
+
       drawArc(
         color = trackColor,
         startAngle = startAngle,
@@ -120,11 +184,10 @@ fun CycleDialCanvas(
         style = Stroke(width = strokePx, cap = StrokeCap.Round)
       )
 
-      // Reference normal range band (minNormalDays..maxNormalDays)
       val minFrac = minNormalDays.toFloat() / dialMaxDays.toFloat()
       val maxFrac = maxNormalDays.toFloat() / dialMaxDays.toFloat()
       drawArc(
-        color = normalZoneColor,
+        color = normalZoneColor.copy(alpha = 0.85f),
         startAngle = startAngle + minFrac * totalDialSweep,
         sweepAngle = (maxFrac - minFrac) * totalDialSweep,
         useCenter = false,
@@ -133,7 +196,6 @@ fun CycleDialCanvas(
         style = Stroke(width = strokePx + 4.dp.toPx(), cap = StrokeCap.Butt)
       )
 
-      // Active cycle progress arc
       drawArc(
         color = progressColor,
         startAngle = startAngle,
@@ -144,7 +206,6 @@ fun CycleDialCanvas(
         style = Stroke(width = strokePx, cap = StrokeCap.Round)
       )
 
-      // Period days overlay arc
       val periodSweep = ((periodDays.coerceAtLeast(1).toFloat() / dialMaxDays.toFloat()) * totalDialSweep)
         .coerceAtMost(animatedSweep)
       drawArc(
@@ -157,8 +218,6 @@ fun CycleDialCanvas(
         style = Stroke(width = strokePx, cap = StrokeCap.Round)
       )
 
-      // Reference ticks for minNormalDays & maxNormalDays
-      val center = Offset(size.width / 2f, size.height / 2f)
       val radius = arcSize.width / 2f
       listOf(minFrac, maxFrac).forEach { frac ->
         val angleRad = (startAngle + frac * totalDialSweep) * (PI / 180.0)
@@ -179,14 +238,13 @@ fun CycleDialCanvas(
         )
       }
 
-      // Current day terminal knob
       val tipRad = (startAngle + animatedSweep) * (PI / 180.0)
       val tipCenter = Offset(
         center.x + (radius * cos(tipRad)).toFloat(),
         center.y + (radius * sin(tipRad)).toFloat()
       )
-      drawCircle(color = surfaceColor, radius = 6.dp.toPx(), center = tipCenter)
-      drawCircle(color = progressColor, radius = 3.5.dp.toPx(), center = tipCenter)
+      drawCircle(color = surfaceColor, radius = 6.5.dp.toPx(), center = tipCenter)
+      drawCircle(color = progressColor, radius = 4.dp.toPx(), center = tipCenter)
     }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -203,7 +261,7 @@ fun CycleDialCanvas(
       )
       Spacer(Modifier.height(6.dp))
       Surface(
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+        shape = RoundedCornerShape(999.dp),
         color = statusBg
       ) {
         Text(
@@ -224,13 +282,12 @@ fun MealMomentGlyph(
   tint: Color = MaterialTheme.colorScheme.primary,
   modifier: Modifier = Modifier
 ) {
-  Canvas(modifier = modifier.size(20.dp)) {
+  Canvas(modifier = modifier.size(18.dp)) {
     val w = size.width
     val h = size.height
-    val stroke = 1.8.dp.toPx()
+    val stroke = 1.7.dp.toPx()
     when (mealType) {
       MealType.PETIT_DEJEUNER -> {
-        // Horizon + rising half-sun
         drawLine(tint, Offset(w * 0.14f, h * 0.72f), Offset(w * 0.86f, h * 0.72f), stroke, StrokeCap.Round)
         drawArc(
           color = tint,
@@ -246,7 +303,6 @@ fun MealMomentGlyph(
         drawLine(tint, Offset(w * 0.76f, h * 0.28f), Offset(w * 0.68f, h * 0.36f), stroke, StrokeCap.Round)
       }
       MealType.DEJEUNER -> {
-        // Botanical leaf inside plate rim
         drawCircle(
           color = tint,
           radius = w * 0.38f,
@@ -259,21 +315,19 @@ fun MealMomentGlyph(
           quadraticTo(w * 0.66f, h * 0.64f, w * 0.34f, h * 0.64f)
           close()
         }
-        drawPath(leaf, color = tint, style = Stroke(stroke))
+        drawPath(leaf, color = tint, style = Stroke(stroke, join = StrokeJoin.Round))
       }
       MealType.COLLATION -> {
-        // Almond / seed silhouette
         val seed = Path().apply {
           moveTo(w * 0.50f, h * 0.16f)
           cubicTo(w * 0.80f, h * 0.34f, w * 0.80f, h * 0.76f, w * 0.50f, h * 0.86f)
           cubicTo(w * 0.20f, h * 0.76f, w * 0.20f, h * 0.34f, w * 0.50f, h * 0.16f)
           close()
         }
-        drawPath(seed, color = tint, style = Stroke(stroke))
+        drawPath(seed, color = tint, style = Stroke(stroke, join = StrokeJoin.Round))
         drawLine(tint, Offset(w * 0.50f, h * 0.32f), Offset(w * 0.50f, h * 0.72f), stroke * 0.8f, StrokeCap.Round)
       }
       MealType.DINER -> {
-        // Quiet crescent + star dot
         val r = w * 0.34f
         drawArc(
           color = tint,
@@ -291,6 +345,443 @@ fun MealMomentGlyph(
 }
 
 @Composable
+fun DishIllustrationEmblem(
+  recipeTitle: String,
+  mealType: MealType,
+  containerColor: Color,
+  iconColor: Color,
+  accentColor: Color,
+  modifier: Modifier = Modifier,
+  size: Dp = 54.dp
+) {
+  val norm = FrenchTextSearch.normalize(recipeTitle)
+  val motif = when {
+    listOf("saumon", "truite", "maquereau", "thon", "sardine", "poisson", "cabillaud", "dorade", "crevette").any { norm.contains(it) } -> 1
+    listOf("oeuf", "omelette", "shakshuka", "crepe", "pancake", "muffin", "frittata").any { norm.contains(it) } -> 2
+    listOf("porridge", "yaourt", "skyr", "chia", "granola", "fromage blanc", "cottage", "muesli", "kasha", "overnight").any { norm.contains(it) } -> 3
+    listOf("avocat", "tartine", "toast", "pain", "galette").any { norm.contains(it) } -> 4
+    listOf("soupe", "veloute", "bouillon", "potage", "dahl").any { norm.contains(it) } -> 5
+    listOf("lentille", "pois chiche", "houmous", "quinoa", "riz", "edamame", "haricot", "sarrasin").any { norm.contains(it) } -> 6
+    listOf("salade", "roquette", "epinard", "crudite", "brocoli", "courgette", "legume", "concombre", "poireau", "chou").any { norm.contains(it) } -> 7
+    listOf("amande", "noix", "graine", "noisette", "chocolat", "framboise", "myrtille", "pomme", "poire", "kiwi", "baie").any { norm.contains(it) } -> 8
+    else -> when (mealType) {
+      MealType.PETIT_DEJEUNER -> 3
+      MealType.DEJEUNER -> 7
+      MealType.COLLATION -> 8
+      MealType.DINER -> 5
+    }
+  }
+
+  Surface(
+    modifier = modifier.size(size),
+    shape = RoundedCornerShape(18.dp),
+    color = containerColor
+  ) {
+    Canvas(
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(11.dp)
+    ) {
+      val w = this.size.width
+      val h = this.size.height
+      val stroke = 2.dp.toPx()
+
+      when (motif) {
+        1 -> {
+          // Poisson nordique + quartier de citron
+          val body = Path().apply {
+            moveTo(w * 0.14f, h * 0.52f)
+            quadraticTo(w * 0.44f, h * 0.22f, w * 0.72f, h * 0.52f)
+            quadraticTo(w * 0.44f, h * 0.82f, w * 0.14f, h * 0.52f)
+            close()
+          }
+          drawPath(body, color = accentColor.copy(alpha = 0.22f))
+          drawPath(body, color = iconColor, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+          val tail = Path().apply {
+            moveTo(w * 0.72f, h * 0.52f)
+            lineTo(w * 0.90f, h * 0.34f)
+            lineTo(w * 0.90f, h * 0.70f)
+            close()
+          }
+          drawPath(tail, color = iconColor, style = Stroke(stroke, join = StrokeJoin.Round))
+          drawCircle(iconColor, radius = 1.6.dp.toPx(), center = Offset(w * 0.28f, h * 0.50f))
+        }
+        2 -> {
+          // Oeuf au plat dans poêle ronde
+          drawCircle(iconColor, radius = w * 0.40f, center = Offset(w * 0.50f, h * 0.52f), style = Stroke(stroke))
+          drawCircle(accentColor.copy(alpha = 0.45f), radius = w * 0.18f, center = Offset(w * 0.54f, h * 0.50f))
+          drawCircle(iconColor, radius = w * 0.17f, center = Offset(w * 0.54f, h * 0.50f), style = Stroke(stroke * 0.85f))
+          drawLine(iconColor, Offset(w * 0.10f, h * 0.16f), Offset(w * 0.24f, h * 0.28f), stroke, StrokeCap.Round)
+        }
+        3 -> {
+          // Bol petit-déjeuner avec baies et cuillère
+          drawArc(
+            color = accentColor.copy(alpha = 0.22f),
+            startAngle = 0f,
+            sweepAngle = 180f,
+            useCenter = true,
+            topLeft = Offset(w * 0.14f, h * 0.22f),
+            size = Size(w * 0.72f, h * 0.62f)
+          )
+          drawArc(
+            color = iconColor,
+            startAngle = 0f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(w * 0.14f, h * 0.22f),
+            size = Size(w * 0.72f, h * 0.62f),
+            style = Stroke(stroke, cap = StrokeCap.Round)
+          )
+          drawLine(iconColor, Offset(w * 0.14f, h * 0.53f), Offset(w * 0.86f, h * 0.53f), stroke, StrokeCap.Round)
+          drawCircle(accentColor, radius = 2.6.dp.toPx(), center = Offset(w * 0.36f, h * 0.42f))
+          drawCircle(accentColor, radius = 2.6.dp.toPx(), center = Offset(w * 0.52f, h * 0.39f))
+          drawLine(iconColor, Offset(w * 0.68f, h * 0.48f), Offset(w * 0.84f, h * 0.20f), stroke * 0.9f, StrokeCap.Round)
+        }
+        4 -> {
+          // Demi-avocat avec noyau
+          val avo = Path().apply {
+            moveTo(w * 0.50f, h * 0.12f)
+            cubicTo(w * 0.78f, h * 0.24f, w * 0.82f, h * 0.84f, w * 0.50f, h * 0.88f)
+            cubicTo(w * 0.18f, h * 0.84f, w * 0.22f, h * 0.24f, w * 0.50f, h * 0.12f)
+            close()
+          }
+          drawPath(avo, color = accentColor.copy(alpha = 0.20f))
+          drawPath(avo, color = iconColor, style = Stroke(stroke, join = StrokeJoin.Round))
+          drawCircle(accentColor, radius = w * 0.14f, center = Offset(w * 0.50f, h * 0.60f))
+        }
+        5 -> {
+          // Bol chaud avec courbes vapeur
+          drawArc(
+            color = iconColor,
+            startAngle = 0f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(w * 0.16f, h * 0.32f),
+            size = Size(w * 0.68f, h * 0.54f),
+            style = Stroke(stroke, cap = StrokeCap.Round)
+          )
+          drawLine(iconColor, Offset(w * 0.16f, h * 0.59f), Offset(w * 0.84f, h * 0.59f), stroke, StrokeCap.Round)
+          listOf(0.36f, 0.56f).forEach { rx ->
+            val steam = Path().apply {
+              moveTo(w * rx, h * 0.46f)
+              quadraticTo(w * (rx - 0.06f), h * 0.32f, w * rx, h * 0.18f)
+            }
+            drawPath(steam, color = accentColor, style = Stroke(stroke * 0.85f, cap = StrokeCap.Round))
+          }
+        }
+        6 -> {
+          // Bol céréales / légumineuses et graines
+          drawArc(
+            color = iconColor,
+            startAngle = 0f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(w * 0.15f, h * 0.26f),
+            size = Size(w * 0.70f, h * 0.58f),
+            style = Stroke(stroke, cap = StrokeCap.Round)
+          )
+          drawLine(iconColor, Offset(w * 0.15f, h * 0.55f), Offset(w * 0.85f, h * 0.55f), stroke, StrokeCap.Round)
+          drawCircle(accentColor, radius = 2.6.dp.toPx(), center = Offset(w * 0.34f, h * 0.43f))
+          drawCircle(accentColor, radius = 2.6.dp.toPx(), center = Offset(w * 0.50f, h * 0.38f))
+          drawCircle(accentColor, radius = 2.6.dp.toPx(), center = Offset(w * 0.66f, h * 0.43f))
+        }
+        7 -> {
+          // Assiette botanique à double feuille
+          drawCircle(iconColor.copy(alpha = 0.28f), radius = w * 0.42f, center = Offset(w / 2f, h / 2f), style = Stroke(stroke * 0.8f))
+          val leaf1 = Path().apply {
+            moveTo(w * 0.24f, h * 0.72f)
+            quadraticTo(w * 0.24f, h * 0.30f, w * 0.68f, h * 0.28f)
+            quadraticTo(w * 0.68f, h * 0.72f, w * 0.24f, h * 0.72f)
+            close()
+          }
+          drawPath(leaf1, color = accentColor.copy(alpha = 0.24f))
+          drawPath(leaf1, color = iconColor, style = Stroke(stroke, join = StrokeJoin.Round))
+          drawLine(iconColor, Offset(w * 0.26f, h * 0.70f), Offset(w * 0.60f, h * 0.36f), stroke * 0.8f, StrokeCap.Round)
+        }
+        else -> {
+          // Duo graine / amande & baie
+          val almond = Path().apply {
+            moveTo(w * 0.38f, h * 0.18f)
+            cubicTo(w * 0.64f, h * 0.34f, w * 0.64f, h * 0.76f, w * 0.38f, h * 0.86f)
+            cubicTo(w * 0.14f, h * 0.76f, w * 0.14f, h * 0.34f, w * 0.38f, h * 0.18f)
+            close()
+          }
+          drawPath(almond, color = accentColor.copy(alpha = 0.25f))
+          drawPath(almond, color = iconColor, style = Stroke(stroke, join = StrokeJoin.Round))
+          drawCircle(accentColor, radius = w * 0.16f, center = Offset(w * 0.72f, h * 0.62f))
+        }
+      }
+    }
+  }
+}
+
+@Composable
+fun FoodCategoryEmblem(
+  category: String,
+  iconColor: Color,
+  accentColor: Color,
+  modifier: Modifier = Modifier,
+  size: Dp = 24.dp
+) {
+  val key = FrenchTextSearch.normalize(category)
+  Canvas(modifier = modifier.size(size)) {
+    val w = this.size.width
+    val h = this.size.height
+    val stroke = (w * 0.085f).coerceAtLeast(1.4.dp.toPx())
+
+    when {
+      key == "tout" -> {
+        val r = w * 0.13f
+        drawCircle(iconColor, r, Offset(w * 0.30f, h * 0.30f))
+        drawCircle(accentColor, r, Offset(w * 0.70f, h * 0.30f))
+        drawCircle(accentColor, r, Offset(w * 0.30f, h * 0.70f))
+        drawCircle(iconColor, r, Offset(w * 0.70f, h * 0.70f))
+      }
+      key.contains("legume") -> {
+        val leaf = Path().apply {
+          moveTo(w * 0.22f, h * 0.76f)
+          quadraticTo(w * 0.22f, h * 0.26f, w * 0.78f, h * 0.24f)
+          quadraticTo(w * 0.76f, h * 0.76f, w * 0.22f, h * 0.76f)
+          close()
+        }
+        drawPath(leaf, accentColor.copy(alpha = 0.24f))
+        drawPath(leaf, iconColor, style = Stroke(stroke, join = StrokeJoin.Round))
+        drawLine(iconColor, Offset(w * 0.24f, h * 0.74f), Offset(w * 0.64f, h * 0.36f), stroke * 0.85f, StrokeCap.Round)
+      }
+      key.contains("legumineuse") -> {
+        val pod = Path().apply {
+          moveTo(w * 0.18f, h * 0.76f)
+          quadraticTo(w * 0.24f, h * 0.22f, w * 0.84f, h * 0.22f)
+          quadraticTo(w * 0.76f, h * 0.78f, w * 0.18f, h * 0.76f)
+          close()
+        }
+        drawPath(pod, iconColor, style = Stroke(stroke, join = StrokeJoin.Round))
+        drawCircle(accentColor, w * 0.07f, Offset(w * 0.38f, h * 0.60f))
+        drawCircle(accentColor, w * 0.07f, Offset(w * 0.52f, h * 0.48f))
+        drawCircle(accentColor, w * 0.07f, Offset(w * 0.66f, h * 0.36f))
+      }
+      key.contains("feculent") -> {
+        drawLine(iconColor, Offset(w * 0.50f, h * 0.18f), Offset(w * 0.50f, h * 0.86f), stroke, StrokeCap.Round)
+        listOf(0.32f, 0.50f, 0.68f).forEach { ry ->
+          drawLine(accentColor, Offset(w * 0.50f, h * ry), Offset(w * 0.28f, h * (ry - 0.12f)), stroke, StrokeCap.Round)
+          drawLine(accentColor, Offset(w * 0.50f, h * ry), Offset(w * 0.72f, h * (ry - 0.12f)), stroke, StrokeCap.Round)
+        }
+      }
+      key.contains("fruit") -> {
+        drawCircle(accentColor.copy(alpha = 0.22f), w * 0.28f, Offset(w * 0.50f, h * 0.58f))
+        drawCircle(iconColor, w * 0.28f, Offset(w * 0.50f, h * 0.58f), style = Stroke(stroke))
+        drawLine(iconColor, Offset(w * 0.50f, h * 0.30f), Offset(w * 0.54f, h * 0.16f), stroke, StrokeCap.Round)
+        drawLine(accentColor, Offset(w * 0.52f, h * 0.22f), Offset(w * 0.70f, h * 0.18f), stroke, StrokeCap.Round)
+      }
+      key.contains("proteine") -> {
+        val egg = Path().apply {
+          moveTo(w * 0.50f, h * 0.14f)
+          cubicTo(w * 0.78f, h * 0.32f, w * 0.80f, h * 0.84f, w * 0.50f, h * 0.86f)
+          cubicTo(w * 0.20f, h * 0.84f, w * 0.22f, h * 0.32f, w * 0.50f, h * 0.14f)
+          close()
+        }
+        drawPath(egg, accentColor.copy(alpha = 0.22f))
+        drawPath(egg, iconColor, style = Stroke(stroke, join = StrokeJoin.Round))
+      }
+      key.contains("laitier") -> {
+        drawRoundRect(
+          color = accentColor.copy(alpha = 0.22f),
+          topLeft = Offset(w * 0.28f, h * 0.34f),
+          size = Size(w * 0.44f, h * 0.50f),
+          cornerRadius = CornerRadius(w * 0.08f, w * 0.08f)
+        )
+        drawRoundRect(
+          color = iconColor,
+          topLeft = Offset(w * 0.28f, h * 0.34f),
+          size = Size(w * 0.44f, h * 0.50f),
+          cornerRadius = CornerRadius(w * 0.08f, w * 0.08f),
+          style = Stroke(stroke)
+        )
+        drawLine(iconColor, Offset(w * 0.34f, h * 0.20f), Offset(w * 0.66f, h * 0.20f), stroke, StrokeCap.Round)
+        drawLine(iconColor, Offset(w * 0.34f, h * 0.20f), Offset(w * 0.28f, h * 0.34f), stroke, StrokeCap.Round)
+        drawLine(iconColor, Offset(w * 0.66f, h * 0.20f), Offset(w * 0.72f, h * 0.34f), stroke, StrokeCap.Round)
+      }
+      key.contains("oleagineux") -> {
+        val nut = Path().apply {
+          moveTo(w * 0.50f, h * 0.14f)
+          cubicTo(w * 0.80f, h * 0.34f, w * 0.80f, h * 0.78f, w * 0.50f, h * 0.86f)
+          cubicTo(w * 0.20f, h * 0.78f, w * 0.20f, h * 0.34f, w * 0.50f, h * 0.14f)
+          close()
+        }
+        drawPath(nut, accentColor.copy(alpha = 0.24f))
+        drawPath(nut, iconColor, style = Stroke(stroke, join = StrokeJoin.Round))
+        drawLine(iconColor, Offset(w * 0.50f, h * 0.32f), Offset(w * 0.50f, h * 0.72f), stroke * 0.8f, StrokeCap.Round)
+      }
+      key.contains("douceur") -> {
+        drawRoundRect(
+          color = accentColor.copy(alpha = 0.24f),
+          topLeft = Offset(w * 0.22f, h * 0.22f),
+          size = Size(w * 0.56f, h * 0.56f),
+          cornerRadius = CornerRadius(w * 0.10f, w * 0.10f)
+        )
+        drawRoundRect(
+          color = iconColor,
+          topLeft = Offset(w * 0.22f, h * 0.22f),
+          size = Size(w * 0.56f, h * 0.56f),
+          cornerRadius = CornerRadius(w * 0.10f, w * 0.10f),
+          style = Stroke(stroke)
+        )
+        drawLine(iconColor, Offset(w * 0.50f, h * 0.22f), Offset(w * 0.50f, h * 0.78f), stroke * 0.8f)
+        drawLine(iconColor, Offset(w * 0.22f, h * 0.50f), Offset(w * 0.78f, h * 0.50f), stroke * 0.8f)
+      }
+      key.contains("boisson") -> {
+        drawArc(
+          color = iconColor,
+          startAngle = 0f,
+          sweepAngle = 180f,
+          useCenter = false,
+          topLeft = Offset(w * 0.20f, h * 0.26f),
+          size = Size(w * 0.52f, h * 0.56f),
+          style = Stroke(stroke, cap = StrokeCap.Round)
+        )
+        drawLine(iconColor, Offset(w * 0.20f, h * 0.54f), Offset(w * 0.72f, h * 0.54f), stroke, StrokeCap.Round)
+        drawArc(
+          color = iconColor,
+          startAngle = -90f,
+          sweepAngle = 180f,
+          useCenter = false,
+          topLeft = Offset(w * 0.64f, h * 0.54f),
+          size = Size(w * 0.20f, h * 0.22f),
+          style = Stroke(stroke, cap = StrokeCap.Round)
+        )
+        drawLine(accentColor, Offset(w * 0.40f, h * 0.24f), Offset(w * 0.40f, h * 0.40f), stroke * 0.85f, StrokeCap.Round)
+        drawLine(accentColor, Offset(w * 0.54f, h * 0.20f), Offset(w * 0.54f, h * 0.36f), stroke * 0.85f, StrokeCap.Round)
+      }
+      key.contains("condiment") -> {
+        val drop = Path().apply {
+          moveTo(w * 0.50f, h * 0.16f)
+          cubicTo(w * 0.78f, h * 0.46f, w * 0.78f, h * 0.84f, w * 0.50f, h * 0.84f)
+          cubicTo(w * 0.22f, h * 0.84f, w * 0.22f, h * 0.46f, w * 0.50f, h * 0.16f)
+          close()
+        }
+        drawPath(drop, accentColor.copy(alpha = 0.26f))
+        drawPath(drop, iconColor, style = Stroke(stroke, join = StrokeJoin.Round))
+      }
+      else -> {
+        // Plats courants : cloche + assiette
+        drawArc(
+          color = iconColor,
+          startAngle = 180f,
+          sweepAngle = 180f,
+          useCenter = false,
+          topLeft = Offset(w * 0.18f, h * 0.36f),
+          size = Size(w * 0.64f, h * 0.64f),
+          style = Stroke(stroke, cap = StrokeCap.Round)
+        )
+        drawLine(iconColor, Offset(w * 0.12f, h * 0.72f), Offset(w * 0.88f, h * 0.72f), stroke, StrokeCap.Round)
+        drawCircle(accentColor, w * 0.06f, Offset(w * 0.50f, h * 0.28f))
+      }
+    }
+  }
+}
+
+@Composable
+fun SymptomVectorGlyph(
+  symptomName: String,
+  tint: Color,
+  modifier: Modifier = Modifier
+) {
+  val key = FrenchTextSearch.normalize(symptomName)
+  Canvas(modifier = modifier.size(22.dp)) {
+    val w = size.width
+    val h = size.height
+    val stroke = 1.8.dp.toPx()
+
+    when {
+      key.contains("crampe") -> {
+        val p = Path().apply {
+          moveTo(w * 0.14f, h * 0.58f)
+          quadraticTo(w * 0.30f, h * 0.26f, w * 0.46f, h * 0.58f)
+          quadraticTo(w * 0.62f, h * 0.82f, w * 0.86f, h * 0.42f)
+        }
+        drawPath(p, tint, style = Stroke(stroke, cap = StrokeCap.Round))
+      }
+      key.contains("lombaire") -> {
+        drawLine(tint, Offset(w * 0.50f, h * 0.18f), Offset(w * 0.50f, h * 0.82f), stroke * 0.9f, StrokeCap.Round)
+        listOf(0.32f, 0.52f, 0.72f).forEach { ry ->
+          drawCircle(tint, 2.2.dp.toPx(), Offset(w * 0.50f, h * ry))
+        }
+      }
+      key.contains("sein") -> {
+        drawArc(tint, 20f, 140f, false, Offset(w * 0.14f, h * 0.32f), Size(w * 0.34f, h * 0.36f), style = Stroke(stroke, cap = StrokeCap.Round))
+        drawArc(tint, 20f, 140f, false, Offset(w * 0.52f, h * 0.32f), Size(w * 0.34f, h * 0.36f), style = Stroke(stroke, cap = StrokeCap.Round))
+      }
+      key.contains("spotting") -> {
+        val drop = Path().apply {
+          moveTo(w * 0.50f, h * 0.18f)
+          cubicTo(w * 0.76f, h * 0.48f, w * 0.74f, h * 0.82f, w * 0.50f, h * 0.82f)
+          cubicTo(w * 0.26f, h * 0.82f, w * 0.24f, h * 0.48f, w * 0.50f, h * 0.18f)
+          close()
+        }
+        drawPath(drop, tint, style = Stroke(stroke, join = StrokeJoin.Round))
+      }
+      key.contains("tete") -> {
+        drawCircle(tint, w * 0.30f, Offset(w * 0.50f, h * 0.54f), style = Stroke(stroke))
+        drawLine(tint, Offset(w * 0.26f, h * 0.22f), Offset(w * 0.36f, h * 0.30f), stroke, StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.74f, h * 0.22f), Offset(w * 0.64f, h * 0.30f), stroke, StrokeCap.Round)
+      }
+      key.contains("fatigue") || key.contains("coup de barre") -> {
+        drawArc(tint, 20f, 140f, false, Offset(w * 0.20f, h * 0.36f), Size(w * 0.60f, h * 0.34f), style = Stroke(stroke, cap = StrokeCap.Round))
+        drawLine(tint, Offset(w * 0.36f, h * 0.26f), Offset(w * 0.64f, h * 0.26f), stroke * 0.8f, StrokeCap.Round)
+      }
+      key.contains("fringale") -> {
+        drawCircle(tint, w * 0.32f, Offset(w * 0.50f, h * 0.50f), style = Stroke(stroke))
+        drawCircle(tint, 2.2.dp.toPx(), Offset(w * 0.50f, h * 0.50f))
+      }
+      key.contains("ballonnement") -> {
+        drawCircle(tint, w * 0.36f, Offset(w * 0.50f, h * 0.50f), style = Stroke(stroke))
+        drawCircle(tint, w * 0.16f, Offset(w * 0.50f, h * 0.50f), style = Stroke(stroke * 0.8f))
+      }
+      key.contains("digestif") -> {
+        drawArc(tint, 0f, 270f, false, Offset(w * 0.22f, h * 0.22f), Size(w * 0.56f, h * 0.56f), style = Stroke(stroke, cap = StrokeCap.Round))
+        drawArc(tint, 90f, 220f, false, Offset(w * 0.36f, h * 0.36f), Size(w * 0.28f, h * 0.28f), style = Stroke(stroke * 0.85f, cap = StrokeCap.Round))
+      }
+      key.contains("acne") -> {
+        drawCircle(tint, 2.5.dp.toPx(), Offset(w * 0.34f, h * 0.42f))
+        drawCircle(tint, 2.dp.toPx(), Offset(w * 0.64f, h * 0.36f))
+        drawCircle(tint, 2.2.dp.toPx(), Offset(w * 0.54f, h * 0.66f))
+      }
+      key.contains("gras") || key.contains("cheveux") || key.contains("pilosite") -> {
+        val wave = Path().apply {
+          moveTo(w * 0.22f, h * 0.74f)
+          cubicTo(w * 0.30f, h * 0.30f, w * 0.64f, h * 0.68f, w * 0.78f, h * 0.26f)
+        }
+        drawPath(wave, tint, style = Stroke(stroke, cap = StrokeCap.Round))
+      }
+      key.contains("anxiete") -> {
+        val wave = Path().apply {
+          moveTo(w * 0.16f, h * 0.62f)
+          lineTo(w * 0.34f, h * 0.34f)
+          lineTo(w * 0.52f, h * 0.66f)
+          lineTo(w * 0.70f, h * 0.44f)
+          lineTo(w * 0.84f, h * 0.48f)
+        }
+        drawPath(wave, tint, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+      }
+      key.contains("brouillard") -> {
+        drawLine(tint, Offset(w * 0.20f, h * 0.36f), Offset(w * 0.76f, h * 0.36f), stroke, StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.28f, h * 0.54f), Offset(w * 0.84f, h * 0.54f), stroke, StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.18f, h * 0.72f), Offset(w * 0.64f, h * 0.72f), stroke, StrokeCap.Round)
+      }
+      key.contains("reveil") -> {
+        drawArc(tint, 40f, 250f, false, Offset(w * 0.20f, h * 0.20f), Size(w * 0.60f, h * 0.60f), style = Stroke(stroke, cap = StrokeCap.Round))
+        drawCircle(tint, 1.8.dp.toPx(), Offset(w * 0.76f, h * 0.30f))
+      }
+      else -> {
+        drawLine(tint, Offset(w * 0.50f, h * 0.20f), Offset(w * 0.50f, h * 0.80f), stroke, StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.20f, h * 0.50f), Offset(w * 0.80f, h * 0.50f), stroke, StrokeCap.Round)
+        drawCircle(tint, 2.2.dp.toPx(), Offset(w * 0.50f, h * 0.50f))
+      }
+    }
+  }
+}
+
+@Composable
 fun WellnessAxisGlyph(
   axisKey: String,
   tint: Color,
@@ -302,7 +793,6 @@ fun WellnessAxisGlyph(
     val stroke = 1.7.dp.toPx()
     when (axisKey) {
       "stress" -> {
-        // Calm wave vs spike
         val p = Path().apply {
           moveTo(w * 0.1f, h * 0.55f)
           lineTo(w * 0.32f, h * 0.55f)
@@ -314,7 +804,6 @@ fun WellnessAxisGlyph(
         drawPath(p, color = tint, style = Stroke(stroke, cap = StrokeCap.Round))
       }
       "mood" -> {
-        // Soft circle + curve
         drawCircle(tint, radius = w * 0.38f, center = Offset(w / 2f, h / 2f), style = Stroke(stroke))
         drawArc(
           color = tint,
@@ -327,7 +816,6 @@ fun WellnessAxisGlyph(
         )
       }
       "energy" -> {
-        // Clean botanical spark / bolt
         val bolt = Path().apply {
           moveTo(w * 0.56f, h * 0.14f)
           lineTo(w * 0.26f, h * 0.54f)
@@ -340,7 +828,6 @@ fun WellnessAxisGlyph(
         drawPath(bolt, color = tint, style = Stroke(stroke))
       }
       else -> {
-        // Sleep crescent
         drawArc(
           color = tint,
           startAngle = 40f,
@@ -382,7 +869,6 @@ fun ScannerHeroIllustration(
     val corner = 16.dp.toPx()
     val frameStroke = 2.5.dp.toPx()
 
-    // Corner viewfinder brackets
     drawLine(frameColor, Offset(6f, 6f), Offset(6f + corner, 6f), frameStroke, StrokeCap.Round)
     drawLine(frameColor, Offset(6f, 6f), Offset(6f, 6f + corner), frameStroke, StrokeCap.Round)
 
@@ -395,7 +881,6 @@ fun ScannerHeroIllustration(
     drawLine(frameColor, Offset(w - 6f - corner, h - 6f), Offset(w - 6f, h - 6f), frameStroke, StrokeCap.Round)
     drawLine(frameColor, Offset(w - 6f, h - 6f - corner), Offset(w - 6f, h - 6f), frameStroke, StrokeCap.Round)
 
-    // Barcode vertical bars
     val barWidths = listOf(3f, 1.5f, 4f, 2f, 1.5f, 3.5f, 2f, 4f, 1.5f, 3f, 2f, 4f, 1.5f, 3f)
     var x = w * 0.21f
     val top = h * 0.25f
@@ -413,7 +898,6 @@ fun ScannerHeroIllustration(
       x += px + (if (index % 2 == 0) 4.dp.toPx() else 2.5.dp.toPx())
     }
 
-    // Gentle animated scan line
     val yPos = h * sweepY
     drawLine(
       color = primary,
@@ -438,7 +922,7 @@ fun WellnessTrendChart(
 ) {
   if (logsAsc.isEmpty()) return
   val smop = LocalSmopColors.current
-  val stressColor = smop.moderate
+  val stressColor = smop.wellnessAlert
   val moodColor = MaterialTheme.colorScheme.primary
   val energyColor = MaterialTheme.colorScheme.tertiary
   val sleepColor = MaterialTheme.colorScheme.secondary
@@ -484,7 +968,6 @@ fun WellnessTrendChart(
         return chartBottom - norm * chartHeight
       }
 
-      // Horizontal level guides (1, 3, 5)
       val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
       listOf(1, 3, 5).forEach { lvl ->
         val y = yFor(lvl)
@@ -497,7 +980,6 @@ fun WellnessTrendChart(
         )
       }
 
-      // Subtle symptom count bars along bottom strip
       val maxSymptoms = (logsAsc.maxOfOrNull { it.symptoms.size } ?: 1).coerceAtLeast(1)
       val barW = (usableW / logsAsc.size.coerceAtLeast(1)).coerceIn(6.dp.toPx(), 16.dp.toPx())
       logsAsc.forEachIndexed { idx, day ->
