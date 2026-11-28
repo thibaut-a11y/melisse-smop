@@ -10,7 +10,9 @@ object SummaryExporter {
 
   fun buildMedicalSummary(
     cycleSummary: CycleSummary,
-    checkIns: List<DailyCheckIn>
+    checkIns: List<DailyCheckIn>,
+    minNormalDays: Int = 21,
+    maxNormalDays: Int = 35
   ): String {
     val sb = StringBuilder()
     sb.appendLine("Mélisse - Récapitulatif de suivi SMOP")
@@ -35,8 +37,8 @@ object SummaryExporter {
         )
       }
       sb.appendLine(
-        if (cycleSummary.isIrregular) "Tendance : Cycles irréguliers ou hors plage 21-35 jours"
-        else "Tendance : Cycles dans la plage 21-35 jours"
+        if (cycleSummary.isIrregular) "Tendance : Cycles irréguliers ou hors plage $minNormalDays-$maxNormalDays jours"
+        else "Tendance : Cycles dans la plage $minNormalDays-$maxNormalDays jours"
       )
       sb.appendLine("Derniers cycles :")
       cycleSummary.computedCycles.take(6).forEach { c ->

@@ -1,13 +1,13 @@
 [
   {
-    "id": "rec_oeufs_avocat_sarrasin",
-    "title": "Assiette œufs brouillés, avocat et pain au sarrasin",
+    "id": "pdj_01",
+    "title": "Œufs brouillés, avocat et pain de seigle",
     "mealType": "PETIT_DEJEUNER",
     "prepMinutes": 10,
-    "kcalApprox": 430,
+    "kcalApprox": 420,
     "proteinG": 19,
     "fiberG": 9,
-    "carbsG": 21,
+    "carbsG": 20,
     "glycemicLabel": "IG très bas",
     "smopScore": 95,
     "tags": [
@@ -16,24 +16,25 @@
       "Riche en protéines",
       "Végétarien"
     ],
-    "whySmop": "Un petit-déjeuner salé riche en protéines et bons lipides qui évite le pic insulinique de 9 h et le coup de barre de 11 h.",
-    "plateOrderTip": "Commencer par les tomates cerises et l'avocat, puis les œufs et le pain complet/sarrasin.",
+    "whySmop": "Petit-déjeuner salé riche en protéines et acides gras mono-insaturés qui évite le pic insulinique matinal.",
+    "plateOrderTip": "Commencer par l'avocat et quelques tomates cerises avant le pain.",
     "ingredients": [
-      "2 œufs entiers",
-      "1/2 avocat mûr",
-      "1 tranche fine de pain de seigle intégral ou pain au sarrasin",
+      "2 œufs",
+      "1/2 avocat",
+      "1 tranche de pain de seigle intégral",
       "6 tomates cerises",
-      "1 c. à café d'huile d'olive, jus de citron, ciboulette"
+      "1 c. à c. huile d'olive, citron"
     ],
     "steps": [
-      "Toaster légèrement la tranche de pain complet ou de seigle.",
-      "Cuire les œufs brouillés à feu doux avec une goutte d'huile d'olive pour garder le jaune tendre.",
-      "Servir avec l'avocat tranché arrosé de citron et les tomates cerises."
-    ]
+      "Toaster le pain de seigle.",
+      "Brouiller les œufs à feu doux à l'huile d'olive.",
+      "Servir avec avocat citronné et tomates."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_porridge_chia_amande",
-    "title": "Porridge d'avoine, graines de chia, purée d'amande et framboises",
+    "id": "pdj_02",
+    "title": "Porridge d'avoine, chia, purée d'amande et framboises",
     "mealType": "PETIT_DEJEUNER",
     "prepMinutes": 8,
     "kcalApprox": 390,
@@ -48,24 +49,25 @@
       "Anti-inflammatoire",
       "Végétarien"
     ],
-    "whySmop": "Les bêta-glucanes de l'avoine, les graines de chia et la purée d'amande ralentissent nettement l'assimilation des glucides.",
-    "plateOrderTip": "Ne pas trop mixer ou surcuire les flocons afin de conserver la mâche et l'IG bas.",
+    "whySmop": "Bêta-glucanes de l'avoine, fibres du chia et lipides de l'amande pour libérer l'énergie lentement.",
+    "plateOrderTip": "Cuire court pour garder une texture avec mâche.",
     "ingredients": [
-      "35 g de flocons d'avoine complets",
-      "200 ml de boisson soja nature sans sucre ajouté",
-      "1 c. à soupe de graines de chia",
-      "1 c. à soupe de purée d'amande 100 %",
-      "60 g de framboises fraîches ou surgelées et 1 pincée de cannelle"
+      "35 g flocons d'avoine complets",
+      "200 ml boisson soja sans sucre",
+      "1 c. à s. chia",
+      "1 c. à s. purée d'amande",
+      "60 g framboises, cannelle"
     ],
     "steps": [
-      "Chauffer les flocons d'avoine et les graines de chia dans le lait de soja 4 à 5 minutes à feu doux.",
-      "Hors du feu, incorporer la purée d'amande et la cannelle de Ceylan.",
-      "Ajouter les framboises sur le dessus et déguster tiède."
-    ]
+      "Chauffer avoine, chia et lait de soja 4 à 5 min à feu doux.",
+      "Incorporer purée d'amande et cannelle hors du feu.",
+      "Garnir de framboises."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_bol_yaourt_grec_noix",
-    "title": "Bol yaourt grec, myrtilles, noix et graines de lin",
+    "id": "pdj_03",
+    "title": "Bol yaourt grec, myrtilles, noix et lin moulu",
     "mealType": "PETIT_DEJEUNER",
     "prepMinutes": 5,
     "kcalApprox": 360,
@@ -80,24 +82,24 @@
       "Riche en oméga-3",
       "Végétarien"
     ],
-    "whySmop": "Concentré en protéines, oméga-3 végétaux (noix, lin moulu) et polyphénols anti-inflammatoires des myrtilles.",
-    "plateOrderTip": "Utiliser des graines de lin moulues pour que les oméga-3 et lignanes soient bien assimilés.",
+    "whySmop": "Protéines du yaourt grec, oméga-3 des noix et lignanes du lin moulu favorables à l'équilibre hormonal.",
+    "plateOrderTip": "Utiliser du lin moulu pour une assimilation optimale.",
     "ingredients": [
-      "180 g de yaourt grec nature ou fromage blanc de brebis",
-      "70 g de myrtilles",
-      "25 g de noix de Grenoble concassées",
-      "1 c. à soupe de graines de lin moulues",
-      "1/2 c. à café de cannelle de Ceylan"
+      "180 g yaourt grec nature",
+      "70 g myrtilles",
+      "25 g noix de Grenoble",
+      "1 c. à s. graines de lin moulues",
+      "Cannelle de Ceylan"
     ],
     "steps": [
-      "Verser le yaourt grec ou fromage blanc de brebis dans un bol.",
-      "Ajouter les myrtilles, les noix concassées et les graines de lin moulues.",
-      "Saupoudrer de cannelle sans sucre ajouté."
-    ]
+      "Verser le yaourt grec dans un bol.",
+      "Parsemer myrtilles, noix concassées, lin moulu et cannelle."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_tartines_seigle_truite",
-    "title": "Tartines de seigle intégral, brebis frais et truite fumée",
+    "id": "pdj_04",
+    "title": "Tartines de seigle, brebis frais et truite fumée",
     "mealType": "PETIT_DEJEUNER",
     "prepMinutes": 6,
     "kcalApprox": 370,
@@ -111,22 +113,23 @@
       "Riche en oméga-3",
       "Riche en protéines"
     ],
-    "whySmop": "Allie pain de seigle riche en fibres, protéines et oméga-3 marins pour une énergie stable toute la matinée.",
-    "plateOrderTip": "Ajouter quelques feuilles de roquette ou rondelles de concombre sous le poisson.",
+    "whySmop": "Allie fibres du seigle, protéines complètes et oméga-3 marins dès le matin.",
+    "plateOrderTip": "Ajouter une poignée de roquette sous la truite.",
     "ingredients": [
-      "2 tranches de pain de seigle intégral (50 g)",
-      "50 g de fromage frais de brebis",
-      "70 g de truite fumée ou saumon fumé",
-      "1 poignée de roquette, jus de citron et poivre"
+      "2 tranches pain de seigle intégral",
+      "50 g fromage frais de brebis",
+      "70 g truite fumée",
+      "Roquette, citron, poivre"
     ],
     "steps": [
-      "Tartiner le pain de seigle avec le fromage frais de brebis.",
-      "Déposer les lamelles de truite fumée, la roquette et un filet de citron."
-    ]
+      "Tartiner le pain avec le fromage de brebis.",
+      "Déposer truite fumée, roquette et jus de citron."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_crepes_pois_chiches",
-    "title": "Crêpe salée à la farine de pois chiches, épinards et œuf",
+    "id": "pdj_05",
+    "title": "Crêpe salée farine de pois chiches, épinards et œuf",
     "mealType": "PETIT_DEJEUNER",
     "prepMinutes": 12,
     "kcalApprox": 380,
@@ -140,52 +143,331 @@
       "Anti-fringales",
       "Végétarien"
     ],
-    "whySmop": "La farine de pois chiches a un IG deux fois plus bas que la farine blanche tout en doublant l'apport protéique.",
+    "whySmop": "La farine de pois chiches offre deux fois plus de protéines et un IG bien plus bas que la farine blanche.",
     "plateOrderTip": "Faire tomber les épinards directement sur la crêpe chaude.",
     "ingredients": [
-      "45 g de farine de pois chiches",
-      "100 ml d'eau tiède",
+      "45 g farine de pois chiches",
+      "100 ml eau",
       "1 œuf",
-      "1 belle poignée d'épinards frais",
-      "1 c. à café d'huile d'olive, herbes de Provence"
+      "1 poignée d'épinards frais",
+      "Huile d'olive, herbes"
     ],
     "steps": [
-      "Fouetter la farine de pois chiches avec l'eau, une pincée de sel et les herbes.",
-      "Cuire la pâte en crêpe dans une poêle huilée 2 minutes par face.",
-      "Casser l'œuf au centre, ajouter les épinards et replier quand le blanc est pris."
-    ]
+      "Mélanger farine de pois chiches, eau, sel et herbes.",
+      "Cuire en crêpe 2 min par face.",
+      "Casser l'œuf et ajouter les épinards au centre, plier."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_granola_ig_bas",
-    "title": "Granola maison aux graines sans sucre raffiné",
+    "id": "pdj_06",
+    "title": "Chia pudding overnight au lait d'amande et fruits rouges",
     "mealType": "PETIT_DEJEUNER",
-    "prepMinutes": 25,
-    "kcalApprox": 340,
-    "proteinG": 15,
-    "fiberG": 8,
-    "carbsG": 20,
+    "prepMinutes": 5,
+    "kcalApprox": 310,
+    "proteinG": 11,
+    "fiberG": 13,
+    "carbsG": 12,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 95,
+    "tags": [
+      "Express",
+      "Anti-fringales",
+      "Riche en oméga-3",
+      "Végétarien"
+    ],
+    "whySmop": "Préparé la veille, zéro pic glycémique le matin et rassasiant jusqu'à midi.",
+    "plateOrderTip": "Compléter avec une cuillère de yaourt grec ou quelques amandes si grosse faim.",
+    "ingredients": [
+      "3 c. à s. graines de chia",
+      "200 ml lait d'amande sans sucre",
+      "1 c. à c. purée d'amande",
+      "70 g framboises ou fraises",
+      "Vanille, cannelle"
+    ],
+    "steps": [
+      "Mélanger chia, lait d'amande et vanille le soir dans un bocal.",
+      "Remuer après 5 min puis réfrigérer la nuit.",
+      "Garnir de fruits rouges et purée d'amande le matin."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "pdj_07",
+    "title": "Omelette roulée aux épinards, feta et origan",
+    "mealType": "PETIT_DEJEUNER",
+    "prepMinutes": 10,
+    "kcalApprox": 345,
+    "proteinG": 22,
+    "fiberG": 4,
+    "carbsG": 4,
+    "glycemicLabel": "IG quasi nul",
+    "smopScore": 95,
+    "tags": [
+      "Express",
+      "Riche en protéines",
+      "Anti-inflammatoire",
+      "Végétarien"
+    ],
+    "whySmop": "Zéro glucide rapide, fromage de brebis/chèvre digeste et magnésium des épinards.",
+    "plateOrderTip": "Compléter par une fine tranche de pain au levain complet si besoin.",
+    "ingredients": [
+      "2 œufs",
+      "60 g épinards frais",
+      "35 g feta de brebis",
+      "1 c. à c. huile d'olive, origan"
+    ],
+    "steps": [
+      "Faire tomber les épinards à la poêle 1 min.",
+      "Verser les œufs battus et parsemer de feta et origan.",
+      "Rouler et servir chaud."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "pdj_08",
+    "title": "Pancakes protéinés avoine, yaourt grec et cannelle",
+    "mealType": "PETIT_DEJEUNER",
+    "prepMinutes": 15,
+    "kcalApprox": 390,
+    "proteinG": 20,
+    "fiberG": 7,
+    "carbsG": 30,
     "glycemicLabel": "IG bas",
     "smopScore": 88,
     "tags": [
       "Anti-fringales",
+      "Riche en protéines",
       "Végétarien"
     ],
-    "whySmop": "Contrairement aux granolas industriels souvent riches en sirop de glucose, cette base privilégie amandes, courge et avoine.",
-    "plateOrderTip": "Toujours servir 35 g de granola sur du skyr ou yaourt grec, jamais avec un jus de fruit.",
+    "whySmop": "Version IG bas sans sucre blanc ni farine raffinée, garnie d'oléagineux.",
+    "plateOrderTip": "Servir avec framboises et purée de noisette 100 % plutôt que sirop d'érable.",
     "ingredients": [
-      "40 g de mélange avoine complète, amandes concassées, graines de courge et tournesol",
-      "1 c. à café d'huile d'olive douce ou colza cuisson",
-      "Cannelle, vanille naturelle",
-      "150 g de skyr ou yaourt de brebis pour servir"
+      "40 g flocons d'avoine mixés",
+      "1 œuf",
+      "70 g yaourt grec",
+      "Cannelle, levure",
+      "1 c. à s. purée de noisette 100 %"
     ],
     "steps": [
-      "Mélanger les flocons, graines et épices avec l'huile sur une plaque.",
-      "Dorer 15 minutes au four doux à 150 degrés en remuant à mi-cuisson.",
-      "Laisser refroidir complètement avant de servir sur du skyr frais."
-    ]
+      "Mixer flocons, œuf, yaourt, cannelle et levure.",
+      "Cuire en petits pancakes 2 min par face à feu doux.",
+      "Servir avec purée de noisette et fruits rouges."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_salade_pois_chiches_thon",
+    "id": "pdj_09",
+    "title": "Granola maison aux graines et skyr frais",
+    "mealType": "PETIT_DEJEUNER",
+    "prepMinutes": 20,
+    "kcalApprox": 360,
+    "proteinG": 18,
+    "fiberG": 8,
+    "carbsG": 20,
+    "glycemicLabel": "IG bas",
+    "smopScore": 89,
+    "tags": [
+      "Anti-fringales",
+      "Végétarien"
+    ],
+    "whySmop": "Sans sirop de glucose ni huile raffinée contrairement aux granolas industriels.",
+    "plateOrderTip": "Doser à 35 g de granola sur 150 g de skyr.",
+    "ingredients": [
+      "40 g avoine, amandes, graines de courge et tournesol",
+      "1 c. à c. huile de coco ou colza",
+      "Cannelle",
+      "150 g skyr nature"
+    ],
+    "steps": [
+      "Dorer le mélange graines-avoine 15 min à 150 degrés.",
+      "Laisser refroidir complètement et servir sur le skyr."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "pdj_10",
+    "title": "Bol fromage blanc de brebis, kiwi, chanvre et amandes",
+    "mealType": "PETIT_DEJEUNER",
+    "prepMinutes": 5,
+    "kcalApprox": 340,
+    "proteinG": 15,
+    "fiberG": 7,
+    "carbsG": 16,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 92,
+    "tags": [
+      "Express",
+      "Anti-inflammatoire",
+      "Végétarien"
+    ],
+    "whySmop": "Lait de brebis digeste, vitamine C du kiwi et protéines/oméga-3 du chanvre.",
+    "plateOrderTip": "Garder la peau du kiwi si bio bien lavée pour plus de fibres.",
+    "ingredients": [
+      "150 g fromage blanc de brebis",
+      "1 kiwi en dés",
+      "1 c. à s. graines de chanvre",
+      "20 g amandes effilées"
+    ],
+    "steps": [
+      "Disposer le fromage blanc de brebis dans un bol.",
+      "Ajouter le kiwi, le chanvre et les amandes."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "pdj_11",
+    "title": "Shakshuka express aux œufs et coulis de tomate",
+    "mealType": "PETIT_DEJEUNER",
+    "prepMinutes": 14,
+    "kcalApprox": 350,
+    "proteinG": 18,
+    "fiberG": 6,
+    "carbsG": 12,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 93,
+    "tags": [
+      "Anti-inflammatoire",
+      "Riche en protéines",
+      "Végétarien"
+    ],
+    "whySmop": "Petit-déjeuner chaud méditerranéen riche en lycopène et épices digestives.",
+    "plateOrderTip": "Ajouter une demi-tranche de pain au levain complet.",
+    "ingredients": [
+      "2 œufs",
+      "150 g coulis de tomate nature",
+      "1/2 poivron en dés",
+      "Cumin, paprika, huile d'olive, persil"
+    ],
+    "steps": [
+      "Faire revenir le poivron avec huile et épices puis verser la tomate.",
+      "Creuser deux puits, casser les œufs et couvrir 5 min."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "pdj_12",
+    "title": "Toast pain aux graines, œuf mollet et sardines citronnées",
+    "mealType": "PETIT_DEJEUNER",
+    "prepMinutes": 10,
+    "kcalApprox": 410,
+    "proteinG": 27,
+    "fiberG": 6,
+    "carbsG": 17,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 94,
+    "tags": [
+      "Express",
+      "Riche en oméga-3",
+      "Riche en protéines"
+    ],
+    "whySmop": "Apport exceptionnel en oméga-3, protéines et calcium dès le réveil.",
+    "plateOrderTip": "Écraser les sardines avec citron et ciboulette.",
+    "ingredients": [
+      "1 belle tranche pain complet aux graines",
+      "1/2 boîte de sardines à l'huile d'olive",
+      "1 œuf mollet (6 min)",
+      "Jus de citron, ciboulette"
+    ],
+    "steps": [
+      "Cuire l'œuf 6 min dans l'eau bouillante.",
+      "Tartiner les sardines citronnées sur le pain grillé et déposer l'œuf."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "pdj_13",
+    "title": "Muffins salés express courgette, chèvre et farine de sarrasin",
+    "mealType": "PETIT_DEJEUNER",
+    "prepMinutes": 25,
+    "kcalApprox": 330,
+    "proteinG": 16,
+    "fiberG": 5,
+    "carbsG": 18,
+    "glycemicLabel": "IG bas",
+    "smopScore": 89,
+    "tags": [
+      "Anti-fringales",
+      "Végétarien"
+    ],
+    "whySmop": "Pratiques en batch cooking pour 2 ou 3 matins pressés.",
+    "plateOrderTip": "Servir 2 muffins avec quelques crudités.",
+    "ingredients": [
+      "40 g farine de sarrasin",
+      "1 œuf",
+      "80 g courgette râpée essorée",
+      "40 g chèvre frais",
+      "1 c. à s. huile d'olive, thym"
+    ],
+    "steps": [
+      "Mélanger tous les ingrédients.",
+      "Répartir dans des moules et cuire 18 min à 180 degrés."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "pdj_14",
+    "title": "Bol cottage cheese, concombre, avocat et graines de courge",
+    "mealType": "PETIT_DEJEUNER",
+    "prepMinutes": 5,
+    "kcalApprox": 355,
+    "proteinG": 20,
+    "fiberG": 7,
+    "carbsG": 8,
+    "glycemicLabel": "IG quasi nul",
+    "smopScore": 95,
+    "tags": [
+      "Express",
+      "Riche en protéines",
+      "Anti-fringales",
+      "Végétarien"
+    ],
+    "whySmop": "Très faible en glucides, riche en zinc des graines de courge et caséine rassasiante.",
+    "plateOrderTip": "Assaisonner de poivre, citron et ciboulette.",
+    "ingredients": [
+      "150 g cottage cheese",
+      "1/2 avocat",
+      "1/3 concombre en dés",
+      "1 c. à s. graines de courge",
+      "Citron, herbes"
+    ],
+    "steps": [
+      "Réunir le cottage cheese, les dés d'avocat et de concombre.",
+      "Parsemer de graines de courge et citron."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "pdj_15",
+    "title": "Porridge de sarrasin (kasha) tiède aux poires et noix",
+    "mealType": "PETIT_DEJEUNER",
+    "prepMinutes": 12,
+    "kcalApprox": 370,
+    "proteinG": 11,
+    "fiberG": 8,
+    "carbsG": 36,
+    "glycemicLabel": "IG bas",
+    "smopScore": 88,
+    "tags": [
+      "Anti-inflammatoire",
+      "Végétarien"
+    ],
+    "whySmop": "Le sarrasin est naturellement riche en D-chiro-inositol utile pour l'insuline.",
+    "plateOrderTip": "Ajouter une cuillère de yaourt grec à côté pour monter les protéines.",
+    "ingredients": [
+      "40 g flocons ou kasha de sarrasin",
+      "200 ml lait d'amande sans sucre",
+      "1/2 poire en dés",
+      "20 g noix de Grenoble, cannelle"
+    ],
+    "steps": [
+      "Cuire le sarrasin dans le lait d'amande 8 min avec la cannelle.",
+      "Ajouter les dés de poire et les noix concassées."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dej_01",
     "title": "Bol méditerranéen pois chiches, thon et crudités",
     "mealType": "DEJEUNER",
     "prepMinutes": 10,
@@ -200,23 +482,24 @@
       "Riche en protéines",
       "Anti-fringales"
     ],
-    "whySmop": "Combinaison complète de protéines, fibres de légumineuses et crudités pour éviter le coup de fatigue de 14 h.",
-    "plateOrderTip": "Manger les feuilles vertes et le concombre dès les premières bouchées.",
+    "whySmop": "Protéines, fibres de légumineuses et crudités pour éviter le coup de fatigue de 14 h.",
+    "plateOrderTip": "Manger les feuilles vertes et le concombre en premier.",
     "ingredients": [
-      "120 g de pois chiches cuits rincés",
-      "110 g de thon au naturel (ou maquereau)",
-      "2 poignées de mâche ou jeunes épinards",
-      "1/2 concombre, 5 radis, 30 g de feta",
-      "1 c. à soupe d'huile de colza, jus de citron, origan"
+      "120 g pois chiches cuits",
+      "110 g thon au naturel",
+      "2 poignées de mâche",
+      "1/2 concombre, radis, 30 g feta",
+      "1 c. à s. huile de colza, citron"
     ],
     "steps": [
-      "Disposer la mâche, le concombre en dés et les radis dans un bol.",
-      "Ajouter les pois chiches égouttés, le thon émietté et la feta.",
-      "Arroser avec l'huile de colza et le jus de citron."
-    ]
+      "Disposer mâche, concombre et radis.",
+      "Ajouter pois chiches, thon et feta.",
+      "Assaisonner à l'huile de colza et citron."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_poulet_quinoa_courgettes",
+    "id": "dej_02",
     "title": "Poulet aux herbes, quinoa et courgettes rôties",
     "mealType": "DEJEUNER",
     "prepMinutes": 22,
@@ -230,22 +513,22 @@
       "Riche en protéines",
       "Anti-inflammatoire"
     ],
-    "whySmop": "Assiette équilibrée classique : moitié légumes verts, un quart protéines maigres et un quart féculent complet IG bas.",
-    "plateOrderTip": "Déguster la moitié des courgettes avant d'entamer le quinoa.",
+    "whySmop": "Équilibre classique moitié légumes, un quart protéines et un quart quinoa IG bas.",
+    "plateOrderTip": "Déguster la moitié des courgettes avant le quinoa.",
     "ingredients": [
-      "130 g de blanc de poulet",
-      "50 g de quinoa sec (environ 140 g cuit)",
-      "1 courgette moyenne et 1/2 poivron",
-      "1 c. à soupe d'huile d'olive, thym, romarin, ail"
+      "130 g blanc de poulet",
+      "50 g quinoa sec",
+      "1 courgette et 1/2 poivron",
+      "1 c. à s. huile d'olive, thym, ail"
     ],
     "steps": [
-      "Cuire le quinoa rincé 12 minutes dans 2 fois son volume d'eau.",
-      "Saisir le poulet aux herbes et poêler les rondelles de courgette à l'huile d'olive.",
-      "Assembler dans l'assiette en gardant une belle part de légumes."
-    ]
+      "Cuire le quinoa 12 min.",
+      "Saisir le poulet et rôtir les légumes à l'huile d'olive et thym."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_galette_sarrasin_complete",
+    "id": "dej_03",
     "title": "Galette 100 % sarrasin complète et roquette",
     "mealType": "DEJEUNER",
     "prepMinutes": 10,
@@ -259,23 +542,24 @@
       "Express",
       "Riche en protéines"
     ],
-    "whySmop": "Le sarrasin est naturellement riche en D-chiro-inositol et son association à l'œuf donne un repas très rassasiant.",
-    "plateOrderTip": "Vérifier que la galette du commerce contient uniquement farine de sarrasin, eau et sel.",
+    "whySmop": "Sarrasin riche en D-chiro-inositol associé à œuf, fromage affiné et roquette.",
+    "plateOrderTip": "Vérifier que la galette contient uniquement sarrasin, eau et sel.",
     "ingredients": [
-      "1 galette 100 % blé noir (sarrasin)",
-      "1 œuf, 1 tranche de jambon sans nitrites (ou truite fumée)",
-      "25 g de comté râpé",
-      "1 grande poignée de roquette et vinaigrette huile d'olive"
+      "1 galette 100 % sarrasin",
+      "1 œuf",
+      "1 tranche jambon sans nitrites",
+      "25 g comté",
+      "Roquette et vinaigrette"
     ],
     "steps": [
-      "Chauffer la galette à la poêle, casser l'œuf au centre et parsemer le fromage.",
-      "Ajouter le jambon ou la truite, plier dès que le blanc est cuit.",
-      "Servir immédiatement avec la roquette assaisonnée."
-    ]
+      "Chauffer la galette, cuire l'œuf et le fromage au centre.",
+      "Ajouter le jambon, plier et servir avec la roquette."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_lentilles_maquereau_poireaux",
-    "title": "Salade tiède de lentilles vertes, maquereau et poireaux",
+    "id": "dej_04",
+    "title": "Salade tiède lentilles vertes, maquereau et poireaux",
     "mealType": "DEJEUNER",
     "prepMinutes": 20,
     "kcalApprox": 490,
@@ -289,23 +573,23 @@
       "Riche en oméga-3",
       "Anti-fringales"
     ],
-    "whySmop": "L'un des meilleurs duos pour le SMOP : oméga-3 du maquereau + fibres prébiotiques des lentilles et poireaux.",
-    "plateOrderTip": "La vinaigrette au vinaigre de cidre ou citron aide aussi à atténuer la réponse glycémique.",
+    "whySmop": "Duo optimal oméga-3 marins + fibres prébiotiques des lentilles et poireaux.",
+    "plateOrderTip": "La vinaigrette au vinaigre de cidre aide à lisser la glycémie.",
     "ingredients": [
-      "150 g de lentilles vertes cuites",
-      "120 g de filets de maquereau au naturel",
-      "1 poireau émincé cuit à la vapeur ou poêlé",
-      "1 c. à soupe d'huile de colza, 1 c. à café de moutarde et vinaigre de cidre"
+      "150 g lentilles vertes cuites",
+      "120 g maquereau au naturel",
+      "1 poireau émincé cuit",
+      "1 c. à s. huile de colza, moutarde, vinaigre de cidre"
     ],
     "steps": [
-      "Faire tiédir les lentilles cuites et les poireaux fondus.",
-      "Assaisonner avec la vinaigrette moutarde-colza-cidre.",
-      "Déposer les filets de maquereau émiettés et du persil frais."
-    ]
+      "Faire tiédir lentilles et fondue de poireau.",
+      "Assaisonner à la vinaigrette colza-cidre et déposer le maquereau."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_bol_tofu_brocoli_edamame",
-    "title": "Bol végétal tofu mariné, brocolis, edamame et basmati complet",
+    "id": "dej_05",
+    "title": "Bol tofu mariné, brocolis, edamame et basmati complet",
     "mealType": "DEJEUNER",
     "prepMinutes": 18,
     "kcalApprox": 470,
@@ -319,23 +603,23 @@
       "Anti-inflammatoire",
       "Riche en protéines"
     ],
-    "whySmop": "Excellente alternative végétale riche en protéines, isoflavones et crucifères.",
-    "plateOrderTip": "Bien dorer le tofu avant d'ajouter les brocolis encore légèrement croquants.",
+    "whySmop": "Alternative végétale complète riche en isoflavones, protéines et crucifères.",
+    "plateOrderTip": "Commencer par les brocolis et les edamame.",
     "ingredients": [
-      "125 g de tofu ferme en dés",
-      "150 g de fleurettes de brocoli vapeur",
-      "60 g d'edamame écossés",
-      "100 g de riz basmati complet cuit",
-      "1 c. à soupe de tamari, gingembre râpé, graines de sésame"
+      "125 g tofu ferme",
+      "150 g brocolis vapeur",
+      "60 g edamame",
+      "100 g riz basmati complet cuit",
+      "1 c. à s. tamari, gingembre, sésame"
     ],
     "steps": [
-      "Faire revenir les dés de tofu dans un filet d'huile avec le gingembre et le tamari.",
-      "Réunir le riz basmati complet, les brocolis vapeur, les edamame et le tofu.",
-      "Parsemer de graines de sésame."
-    ]
+      "Dorer les dés de tofu au tamari et gingembre.",
+      "Assembler avec brocolis, edamame et riz complet."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_saumon_patate_douce_haricots",
+    "id": "dej_06",
     "title": "Pavé de saumon rôti, patate douce modérée et haricots verts",
     "mealType": "DEJEUNER",
     "prepMinutes": 25,
@@ -349,23 +633,23 @@
       "Riche en oméga-3",
       "Anti-inflammatoire"
     ],
-    "whySmop": "La part raisonnable de patate douce associée aux haricots verts et au saumon garde la charge glycémique basse.",
-    "plateOrderTip": "Commencer par les haricots verts et le saumon avant la patate douce.",
+    "whySmop": "Oméga-3 du saumon + part mesurée de patate douce vapeur à IG modéré-bas.",
+    "plateOrderTip": "Manger les haricots verts avant la patate douce.",
     "ingredients": [
-      "130 g de saumon",
-      "120 g de patate douce en dés cuite à la vapeur",
-      "160 g de haricots verts",
-      "1 c. à soupe d'huile d'olive, citron, aneth"
+      "130 g saumon",
+      "120 g patate douce vapeur",
+      "160 g haricots verts",
+      "1 c. à s. huile d'olive, citron, aneth"
     ],
     "steps": [
-      "Cuire la patate douce et les haricots verts à la vapeur environ 12 minutes.",
-      "Cuire le saumon au four à 180 degrés pendant 12 minutes avec citron et aneth.",
-      "Servir le tout avec un filet d'huile d'olive crue."
-    ]
+      "Cuire patate douce et haricots verts à la vapeur 12 min.",
+      "Cuire le saumon au four 12 min à 180 degrés."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_chili_vegetarien_haricots",
-    "title": "Chili doux aux haricots rouges, poivrons et avocat",
+    "id": "dej_07",
+    "title": "Chili végétarien haricots rouges, poivrons et avocat",
     "mealType": "DEJEUNER",
     "prepMinutes": 20,
     "kcalApprox": 460,
@@ -379,22 +663,354 @@
       "Anti-fringales",
       "Anti-inflammatoire"
     ],
-    "whySmop": "Très riche en fibres solubles et amidon résistant qui calent durablement sans variation brutale de glycémie.",
-    "plateOrderTip": "Ajouter les dés d'avocat frais hors du feu pour préserver les acides gras.",
+    "whySmop": "Riche en amidon résistant et fibres solubles très rassasiants.",
+    "plateOrderTip": "Ajouter l'avocat frais hors du feu.",
     "ingredients": [
-      "160 g de haricots rouges cuits",
-      "150 g de tomates concassées et 1/2 poivron rouge",
-      "1/2 avocat en dés",
-      "Cumin, paprika doux, ail, coriandre, 1 c. à soupe d'huile d'olive"
+      "160 g haricots rouges cuits",
+      "150 g tomates concassées",
+      "1/2 poivron rouge",
+      "1/2 avocat",
+      "Cumin, paprika, ail, coriandre"
     ],
     "steps": [
-      "Faire revenir le poivron en dés avec l'ail, le cumin et le paprika.",
-      "Ajouter les tomates concassées et les haricots rouges, mijoter 12 minutes.",
-      "Servir chaud avec l'avocat frais et la coriandre."
-    ]
+      "Faire revenir le poivron aux épices puis mijoter tomates et haricots 12 min.",
+      "Servir avec dés d'avocat frais."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_amandes_chocolat_85",
+    "id": "dej_08",
+    "title": "Dahl de lentilles corail, épinards et riz sauvage",
+    "mealType": "DEJEUNER",
+    "prepMinutes": 22,
+    "kcalApprox": 475,
+    "proteinG": 21,
+    "fiberG": 12,
+    "carbsG": 44,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 94,
+    "tags": [
+      "Végétarien",
+      "Anti-inflammatoire",
+      "Anti-fringales"
+    ],
+    "whySmop": "Curcuma, gingembre et lentilles corail forment un repas apaisant sur l'inflammation.",
+    "plateOrderTip": "Parsemer de coriandre fraîche et graines de courge.",
+    "ingredients": [
+      "80 g lentilles corail sèches",
+      "100 g épinards frais",
+      "60 ml lait de coco",
+      "80 g riz sauvage cuit",
+      "Curcuma, gingembre, ail"
+    ],
+    "steps": [
+      "Cuire lentilles et épices 12 min avec eau et lait de coco.",
+      "Incorporer les épinards hors du feu et servir avec un peu de riz sauvage."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dej_09",
+    "title": "Assiette filets de sardines, quinoa citronné et tomates cerises",
+    "mealType": "DEJEUNER",
+    "prepMinutes": 12,
+    "kcalApprox": 465,
+    "proteinG": 29,
+    "fiberG": 8,
+    "carbsG": 28,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 94,
+    "tags": [
+      "Express",
+      "Riche en oméga-3",
+      "Riche en protéines"
+    ],
+    "whySmop": "Repas complet prêt en 10 minutes avec des sardines riches en oméga-3 et calcium.",
+    "plateOrderTip": "Ajouter une grande poignée de roquette.",
+    "ingredients": [
+      "1 boîte de sardines à l'huile d'olive",
+      "120 g quinoa cuit",
+      "120 g tomates cerises",
+      "1/2 concombre, roquette, citron"
+    ],
+    "steps": [
+      "Mélanger quinoa froid ou tiède, tomates, concombre et roquette.",
+      "Déposer les sardines et arroser de citron."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dej_10",
+    "title": "Pâtes 100 % lentilles corail, pesto maison et courgettes",
+    "mealType": "DEJEUNER",
+    "prepMinutes": 15,
+    "kcalApprox": 485,
+    "proteinG": 26,
+    "fiberG": 11,
+    "carbsG": 38,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 92,
+    "tags": [
+      "Express",
+      "Végétarien",
+      "Riche en protéines"
+    ],
+    "whySmop": "Trois fois plus protéinées que des pâtes blanches avec un IG très bas.",
+    "plateOrderTip": "Cuire strictement al dente (5-6 min).",
+    "ingredients": [
+      "70 g pâtes 100 % lentilles corail",
+      "1 courgette en dés sautée",
+      "20 g pesto vert",
+      "20 g parmesan ou levure maltée"
+    ],
+    "steps": [
+      "Cuire les pâtes 6 min et poêler la courgette.",
+      "Mélanger avec le pesto et le parmesan."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dej_11",
+    "title": "Salade tiède haricots noirs, poulet grillé, maïs modéré et avocat",
+    "mealType": "DEJEUNER",
+    "prepMinutes": 18,
+    "kcalApprox": 505,
+    "proteinG": 35,
+    "fiberG": 13,
+    "carbsG": 30,
+    "glycemicLabel": "IG bas",
+    "smopScore": 90,
+    "tags": [
+      "Riche en protéines",
+      "Anti-fringales"
+    ],
+    "whySmop": "Assiette tex-mex complète sans tortilla raffinée.",
+    "plateOrderTip": "Presser un demi-citron vert sur l'ensemble.",
+    "ingredients": [
+      "130 g blanc de poulet grillé",
+      "120 g haricots noirs cuits",
+      "40 g maïs doux",
+      "1/2 avocat, laitue, tomates",
+      "Citron vert, coriandre, huile d'olive"
+    ],
+    "steps": [
+      "Saisir le poulet émincé au cumin.",
+      "Disposer sur la laitue avec haricots noirs, tomates, maïs et avocat."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dej_12",
+    "title": "Poke bowl saumon ou tofu, salade verte, edamame et avocat",
+    "mealType": "DEJEUNER",
+    "prepMinutes": 15,
+    "kcalApprox": 495,
+    "proteinG": 29,
+    "fiberG": 9,
+    "carbsG": 28,
+    "glycemicLabel": "IG bas",
+    "smopScore": 90,
+    "tags": [
+      "Express",
+      "Riche en oméga-3",
+      "Anti-inflammatoire"
+    ],
+    "whySmop": "Version SMOP du poke bowl : moitié chou rouge/salade, moitié riz basmati complet refroidi.",
+    "plateOrderTip": "Assaisonner au tamari + huile de sésame sans sauce sucrée.",
+    "ingredients": [
+      "120 g saumon cru qualité sushi ou rôti",
+      "90 g riz basmati complet refroidi",
+      "70 g chou rouge râpé, 60 g edamame",
+      "1/2 avocat, graines de sésame, tamari"
+    ],
+    "steps": [
+      "Mettre chou rouge et riz complet en base.",
+      "Disposer saumon, edamame et avocat et arroser de tamari-citron."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dej_13",
+    "title": "Taboulé libanais persil, poulet citronné et houmous",
+    "mealType": "DEJEUNER",
+    "prepMinutes": 15,
+    "kcalApprox": 470,
+    "proteinG": 32,
+    "fiberG": 9,
+    "carbsG": 24,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 92,
+    "tags": [
+      "Express",
+      "Riche en protéines",
+      "Anti-inflammatoire"
+    ],
+    "whySmop": "Riche en persil antioxydant avec une portion modérée de boulgour complet.",
+    "plateOrderTip": "Commencer par une cuillère de houmous avec concombre.",
+    "ingredients": [
+      "1 bouquet de persil plat, menthe",
+      "40 g boulgour complet cuit",
+      "2 tomates, 1/2 concombre",
+      "130 g poulet grillé au citron",
+      "40 g houmous, huile d'olive"
+    ],
+    "steps": [
+      "Ciseler persil, menthe, tomates et concombre avec boulgour, huile d'olive et citron.",
+      "Servir avec poulet grillé et houmous."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dej_14",
+    "title": "Wok express crevettes, brocolis, champignons et nouilles sarrasin",
+    "mealType": "DEJEUNER",
+    "prepMinutes": 16,
+    "kcalApprox": 445,
+    "proteinG": 31,
+    "fiberG": 8,
+    "carbsG": 32,
+    "glycemicLabel": "IG bas",
+    "smopScore": 91,
+    "tags": [
+      "Express",
+      "Riche en protéines",
+      "Anti-inflammatoire"
+    ],
+    "whySmop": "Protéines riches en sélénium et iode avec nouilles 100 % sarrasin.",
+    "plateOrderTip": "Manger d'abord brocolis et champignons.",
+    "ingredients": [
+      "130 g crevettes décortiquées",
+      "50 g nouilles 100 % sarrasin",
+      "150 g brocolis et champignons",
+      "Ail, gingembre, 1 c. à s. tamari, huile de sésame"
+    ],
+    "steps": [
+      "Cuire les nouilles 5 min.",
+      "Saisir crevettes, brocolis et champignons au wok avec ail, gingembre et tamari."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dej_15",
+    "title": "Poêlée de tempeh, petits pois, asperges et petit épeautre",
+    "mealType": "DEJEUNER",
+    "prepMinutes": 22,
+    "kcalApprox": 480,
+    "proteinG": 27,
+    "fiberG": 13,
+    "carbsG": 35,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 93,
+    "tags": [
+      "Végétarien",
+      "Anti-inflammatoire",
+      "Riche en protéines"
+    ],
+    "whySmop": "Très riche en fibres prébiotiques, protéines fermentées et folates.",
+    "plateOrderTip": "Assaisonner avec jus de citron et levure maltée.",
+    "ingredients": [
+      "100 g tempeh",
+      "120 g petit épeautre cuit",
+      "120 g asperges et petits pois",
+      "1 c. à s. huile d'olive, tamari, citron"
+    ],
+    "steps": [
+      "Poêler le tempeh doré au tamari.",
+      "Ajouter asperges, petits pois et petit épeautre cuit."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dej_16",
+    "title": "Bavette ou steak 5 %, haricots verts persillés et lentilles beluga",
+    "mealType": "DEJEUNER",
+    "prepMinutes": 15,
+    "kcalApprox": 470,
+    "proteinG": 32,
+    "fiberG": 10,
+    "carbsG": 20,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 89,
+    "tags": [
+      "Express",
+      "Riche en protéines"
+    ],
+    "whySmop": "Utile en phase de règles abondantes pour soutenir les apports en fer et protéines.",
+    "plateOrderTip": "Ajouter du persil frais (vitamine C) pour aider l'absorption du fer.",
+    "ingredients": [
+      "125 g bavette ou steak 5 %",
+      "120 g lentilles beluga cuites",
+      "160 g haricots verts",
+      "Ail, persil, huile d'olive"
+    ],
+    "steps": [
+      "Cuire rapidement la viande selon préférence.",
+      "Servir avec haricots verts persillés et lentilles tièdes."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dej_17",
+    "title": "Salade niçoise revisitée œuf mollet, filets de thon et olives",
+    "mealType": "DEJEUNER",
+    "prepMinutes": 12,
+    "kcalApprox": 455,
+    "proteinG": 31,
+    "fiberG": 7,
+    "carbsG": 12,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 93,
+    "tags": [
+      "Express",
+      "Riche en protéines",
+      "Anti-inflammatoire"
+    ],
+    "whySmop": "Très pauvre en glucides et riche en légumes frais, œuf et poisson.",
+    "plateOrderTip": "Ajouter quelques haricots verts croquants.",
+    "ingredients": [
+      "100 g thon au naturel",
+      "2 œufs durs ou mollets",
+      "120 g haricots verts cuits",
+      "Tomates, poivron, laitue, 30 g olives noires",
+      "Huile d'olive, vinaigre"
+    ],
+    "steps": [
+      "Assembler laitue, tomates, poivron, haricots verts et olives.",
+      "Ajouter thon et œufs coupés en deux."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "dej_18",
+    "title": "Risotto d'orge mondé aux champignons et parmesan",
+    "mealType": "DEJEUNER",
+    "prepMinutes": 28,
+    "kcalApprox": 460,
+    "proteinG": 18,
+    "fiberG": 9,
+    "carbsG": 44,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 90,
+    "tags": [
+      "Végétarien",
+      "Anti-fringales"
+    ],
+    "whySmop": "Remplace le riz arborio à IG élevé par de l'orge mondé (IG ~30) très crémeux.",
+    "plateOrderTip": "Compléter avec une petite salade verte en entrée.",
+    "ingredients": [
+      "70 g orge mondé",
+      "180 g champignons de Paris",
+      "300 ml bouillon de légumes",
+      "25 g parmesan, échalote, huile d'olive"
+    ],
+    "steps": [
+      "Faire revenir échalote et champignons puis ajouter l'orge.",
+      "Mouiller progressivement au bouillon 22 min puis lier au parmesan."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "col_01",
     "title": "Poignée d'amandes et deux carrés de chocolat noir 85 %",
     "mealType": "COLLATION",
     "prepMinutes": 1,
@@ -410,19 +1026,20 @@
       "Anti-inflammatoire",
       "Végétarien"
     ],
-    "whySmop": "Apporte magnésium, polyphénols et bons lipides pour couper une envie de sucré sans déclencher de pic d'insuline.",
-    "plateOrderTip": "Croquer quelques amandes en premier pour tapisser l'estomac.",
+    "whySmop": "Apporte magnésium et polyphénols pour couper une envie de sucré sans pic insulinique.",
+    "plateOrderTip": "Croquer les amandes en premier.",
     "ingredients": [
-      "25 g d'amandes naturelles",
-      "15 à 20 g de chocolat noir 85 % cacao minimum"
+      "25 g amandes naturelles",
+      "15 à 20 g chocolat noir 85 % minimum"
     ],
     "steps": [
-      "Déguster lentement les amandes avec le chocolat noir en collation."
-    ]
+      "Déguster lentement ensemble à 16 h."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_crudites_houmous",
-    "title": "Bâtonnets de concombre, carotte crue et houmous au tahini",
+    "id": "col_02",
+    "title": "Bâtonnets de concombre, carotte et houmous au tahini",
     "mealType": "COLLATION",
     "prepMinutes": 4,
     "kcalApprox": 210,
@@ -436,19 +1053,20 @@
       "Anti-fringales",
       "Végétarien"
     ],
-    "whySmop": "Collation salée croquante qui apporte fibres, protéines végétales et sésame sans sucre rapide.",
-    "plateOrderTip": "Choisir un houmous à base d'huile d'olive (sans huile de tournesol raffinée en excès).",
+    "whySmop": "Collation salée croquante sans aucun sucre libre.",
+    "plateOrderTip": "Préférer un houmous à l'huile d'olive.",
     "ingredients": [
-      "1/2 concombre en bâtonnets",
-      "1 carotte crue en bâtonnets",
-      "60 g de houmous"
+      "1/2 concombre",
+      "1 carotte crue",
+      "60 g houmous"
     ],
     "steps": [
-      "Couper les légumes frais en bâtonnets et tremper dans le houmous."
-    ]
+      "Couper les légumes crus en bâtonnets et tremper dans le houmous."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_brebis_lin_framboises",
+    "id": "col_03",
     "title": "Fromage blanc de brebis, lin moulu et framboises",
     "mealType": "COLLATION",
     "prepMinutes": 3,
@@ -463,21 +1081,21 @@
       "Anti-inflammatoire",
       "Végétarien"
     ],
-    "whySmop": "Laitage de brebis doux sur le plan digestif, associé aux lignanes du lin et aux fibres des framboises.",
-    "plateOrderTip": "Préparer juste avant de manger pour garder le côté frais et texturé.",
+    "whySmop": "Doux pour la digestion avec oméga-3 et lignanes du lin.",
+    "plateOrderTip": "Ajouter le lin au moment de manger.",
     "ingredients": [
-      "125 g de fromage blanc ou yaourt de brebis nature",
-      "1 c. à soupe de graines de lin moulues",
-      "50 g de framboises"
+      "125 g fromage blanc de brebis",
+      "1 c. à s. lin moulu",
+      "50 g framboises"
     ],
     "steps": [
-      "Mélanger les graines de lin moulues au fromage blanc de brebis.",
-      "Ajouter les framboises sur le dessus."
-    ]
+      "Mélanger fromage blanc et lin moulu puis garnir de framboises."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_chia_pudding_cannelle",
-    "title": "Pudding de chia express au lait d'amande et cannelle",
+    "id": "col_04",
+    "title": "Chia pudding express au lait d'amande et cannelle",
     "mealType": "COLLATION",
     "prepMinutes": 5,
     "kcalApprox": 195,
@@ -492,21 +1110,21 @@
       "Riche en oméga-3",
       "Végétarien"
     ],
-    "whySmop": "Charge glycémique quasi nulle grâce au gel de fibres solubles qui calme durablement la faim.",
-    "plateOrderTip": "Peut se préparer le matin pour l'après-midi dans un petit bocal.",
+    "whySmop": "Gel de fibres solubles qui cale durablement sans variation glycémique.",
+    "plateOrderTip": "Préparer le matin pour l'après-midi.",
     "ingredients": [
-      "2 c. à soupe de graines de chia (25 g)",
-      "150 ml de boisson amande sans sucre ajouté",
-      "Cannelle et quelques myrtilles"
+      "2 c. à s. graines de chia",
+      "150 ml lait d'amande sans sucre",
+      "Cannelle, quelques myrtilles"
     ],
     "steps": [
-      "Mélanger les graines de chia dans le lait d'amande avec la cannelle.",
-      "Remuer après 5 minutes pour éviter les grumeaux et laisser poser 20 minutes au frais."
-    ]
+      "Mélanger chia, lait d'amande et cannelle puis laisser gonfler 20 min au frais."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_pomme_puree_noisette",
-    "title": "Quartiers de pomme et purée d'oléagineux 100 %",
+    "id": "col_05",
+    "title": "Quartiers de pomme et purée d'amande ou noisette 100 %",
     "mealType": "COLLATION",
     "prepMinutes": 3,
     "kcalApprox": 215,
@@ -520,19 +1138,215 @@
       "Anti-fringales",
       "Végétarien"
     ],
-    "whySmop": "En associant la pomme avec une purée d'amande ou de noisette 100 %, on évite de manger un fruit seul.",
-    "plateOrderTip": "Toujours garder la peau de la pomme (bien lavée) pour la pectine.",
+    "whySmop": "Associer le fruit à des lipides et protéines freine l'absorption du fructose.",
+    "plateOrderTip": "Garder la peau de la pomme.",
     "ingredients": [
-      "1 pomme croquante avec la peau",
-      "1 c. à soupe de purée d'amande ou de noisette 100 % sans sucre"
+      "1 pomme croquante",
+      "1 c. à s. purée d'amande ou noisette 100 %"
     ],
     "steps": [
-      "Couper la pomme en quartiers et tartiner ou tremper dans la purée d'oléagineux."
-    ]
+      "Couper la pomme en quartiers et tremper dans la purée."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_veloute_lentilles_corail",
-    "title": "Velouté de lentilles corail, carottes, lait de coco et curcuma",
+    "id": "col_06",
+    "title": "Edamame tièdes à la fleur de sel et citron",
+    "mealType": "COLLATION",
+    "prepMinutes": 4,
+    "kcalApprox": 150,
+    "proteinG": 14,
+    "fiberG": 6,
+    "carbsG": 6,
+    "glycemicLabel": "IG quasi nul",
+    "smopScore": 96,
+    "tags": [
+      "Express",
+      "Riche en protéines",
+      "Végétarien"
+    ],
+    "whySmop": "Collation ultra-protéinée très pauvre en glucides.",
+    "plateOrderTip": "À garder au congélateur pour les fringales salées.",
+    "ingredients": [
+      "120 g edamame écossés ou en cosses",
+      "Jus de citron, fleur de sel"
+    ],
+    "steps": [
+      "Réchauffer 3 min à l'eau ou vapeur et assaisonner de citron et sel."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "col_07",
+    "title": "Skyr aux graines de courge et cacao cru",
+    "mealType": "COLLATION",
+    "prepMinutes": 2,
+    "kcalApprox": 185,
+    "proteinG": 17,
+    "fiberG": 3,
+    "carbsG": 6,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 92,
+    "tags": [
+      "Express",
+      "Riche en protéines",
+      "Anti-inflammatoire",
+      "Végétarien"
+    ],
+    "whySmop": "Zinc des graines de courge, magnésium du cacao et protéines du skyr.",
+    "plateOrderTip": "Éviter le cacao sucré, utiliser du cacao 100 %.",
+    "ingredients": [
+      "150 g skyr nature",
+      "1 c. à s. graines de courge",
+      "1 c. à c. cacao cru ou non sucré"
+    ],
+    "steps": [
+      "Mélanger le cacao dans le skyr et ajouter les graines de courge."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "col_08",
+    "title": "Poire fraîche et fromage de chèvre frais aux noix",
+    "mealType": "COLLATION",
+    "prepMinutes": 4,
+    "kcalApprox": 230,
+    "proteinG": 8,
+    "fiberG": 5,
+    "carbsG": 16,
+    "glycemicLabel": "IG bas",
+    "smopScore": 88,
+    "tags": [
+      "Express",
+      "Végétarien"
+    ],
+    "whySmop": "Alliance sucré-salé équilibrée entre fibres de la poire et lipides des noix.",
+    "plateOrderTip": "Ajouter un tour de moulin à poivre.",
+    "ingredients": [
+      "1 poire",
+      "30 g fromage de chèvre frais",
+      "15 g noix de Grenoble"
+    ],
+    "steps": [
+      "Trancher la poire et déguster avec le chèvre frais et les noix."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "col_09",
+    "title": "Œuf dur, avocat et graines de sésame",
+    "mealType": "COLLATION",
+    "prepMinutes": 2,
+    "kcalApprox": 225,
+    "proteinG": 9,
+    "fiberG": 5,
+    "carbsG": 2,
+    "glycemicLabel": "IG quasi nul",
+    "smopScore": 95,
+    "tags": [
+      "Express",
+      "Riche en protéines",
+      "Anti-fringales",
+      "Végétarien"
+    ],
+    "whySmop": "Zéro sucre, parfait en cas de faim franche loin des repas.",
+    "plateOrderTip": "Écraser légèrement l'avocat avec citron.",
+    "ingredients": [
+      "1 œuf dur",
+      "1/2 avocat",
+      "1 c. à c. graines de sésame, sel, citron"
+    ],
+    "steps": [
+      "Couper œuf dur et avocat et parsemer de sésame."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "col_10",
+    "title": "Verre de kéfir et poignée de noisettes ou noix du Brésil",
+    "mealType": "COLLATION",
+    "prepMinutes": 1,
+    "kcalApprox": 210,
+    "proteinG": 7,
+    "fiberG": 3,
+    "carbsG": 7,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 93,
+    "tags": [
+      "Express",
+      "Anti-inflammatoire",
+      "Végétarien"
+    ],
+    "whySmop": "Soutient la flore intestinale et l'apport en sélénium.",
+    "plateOrderTip": "Limitez à 2 noix du Brésil par jour.",
+    "ingredients": [
+      "200 ml kéfir de lait ou de fruits",
+      "20 g noisettes + 2 noix du Brésil"
+    ],
+    "steps": [
+      "Boire le kéfir frais accompagné des oléagineux."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "col_11",
+    "title": "Mousse express tofu soyeux et chocolat noir 85 %",
+    "mealType": "COLLATION",
+    "prepMinutes": 8,
+    "kcalApprox": 235,
+    "proteinG": 9,
+    "fiberG": 4,
+    "carbsG": 9,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 89,
+    "tags": [
+      "Express",
+      "Anti-inflammatoire",
+      "Végétarien"
+    ],
+    "whySmop": "Texture de vraie mousse au chocolat sans crème sucrée ni pic glycémique.",
+    "plateOrderTip": "Réfrigérer 30 min avant de déguster.",
+    "ingredients": [
+      "100 g tofu soyeux",
+      "30 g chocolat noir 85 % fondu",
+      "1 pincée de fleur de sel ou vanille"
+    ],
+    "steps": [
+      "Faire fondre le chocolat noir.",
+      "Mixer avec le tofu soyeux égoutté jusqu'à texture lisse."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "col_12",
+    "title": "Pois chiches grillés croquants au paprika et cumin",
+    "mealType": "COLLATION",
+    "prepMinutes": 25,
+    "kcalApprox": 190,
+    "proteinG": 9,
+    "fiberG": 7,
+    "carbsG": 22,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 90,
+    "tags": [
+      "Anti-fringales",
+      "Végétarien"
+    ],
+    "whySmop": "Remplace avantageusement les chips ou biscuits apéritifs.",
+    "plateOrderTip": "Bien sécher les pois chiches avant d'enfourner.",
+    "ingredients": [
+      "120 g pois chiches cuits bien séchés",
+      "1 c. à c. huile d'olive",
+      "Paprika doux, cumin, sel"
+    ],
+    "steps": [
+      "Enrober d'huile et épices et rôtir 22 min à 190 degrés."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "din_01",
+    "title": "Velouté de lentilles corail, carottes, coco et curcuma",
     "mealType": "DINER",
     "prepMinutes": 22,
     "kcalApprox": 390,
@@ -546,22 +1360,22 @@
       "Végétarien",
       "Anti-fringales"
     ],
-    "whySmop": "Dîner chaud, digeste et anti-inflammatoire grâce au curcuma ; les lentilles corail apportent protéines et fibres le soir.",
-    "plateOrderTip": "Saupoudrer de graines de courge grillées au moment de servir pour garder de la mastication.",
+    "whySmop": "Dîner chaud et apaisant ; le curcuma et les lentilles stabilisent le soir.",
+    "plateOrderTip": "Ajouter les graines de courge au service pour garder de la mastication.",
     "ingredients": [
-      "80 g de lentilles corail sèches",
-      "2 carottes en rondelles",
-      "50 ml de lait de coco culinaire",
-      "1/2 c. à café de curcuma, poivre noir, 1 c. à soupe de graines de courge"
+      "80 g lentilles corail",
+      "2 carottes",
+      "50 ml lait de coco",
+      "Curcuma, poivre noir, 1 c. à s. graines de courge"
     ],
     "steps": [
-      "Cuire les lentilles corail et les rondelles de carottes 15 minutes dans 500 ml de bouillon.",
-      "Mixer avec le lait de coco, le curcuma et une pincée de poivre.",
-      "Servir chaud avec les graines de courge."
-    ]
+      "Cuire lentilles et carottes 15 min dans 500 ml de bouillon.",
+      "Mixer avec lait de coco, curcuma et poivre puis garnir de graines."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_cabillaud_poireaux_quinoa",
+    "id": "din_02",
     "title": "Dos de cabillaud vapeur, fondue de poireaux et quinoa",
     "mealType": "DINER",
     "prepMinutes": 20,
@@ -575,22 +1389,22 @@
       "Riche en protéines",
       "Anti-inflammatoire"
     ],
-    "whySmop": "Dîner léger mais rassasiant, riche en fibres prébiotiques du poireau et protéines maigres.",
-    "plateOrderTip": "Ajouter l'huile d'olive ou de colza en finition sur le poisson et les poireaux.",
+    "whySmop": "Très digeste le soir tout en apportant fibres prébiotiques et protéines maigres.",
+    "plateOrderTip": "Ajouter l'huile d'olive crue après cuisson.",
     "ingredients": [
-      "140 g de dos de cabillaud",
+      "140 g dos de cabillaud",
       "2 poireaux émincés",
-      "90 g de quinoa cuit",
-      "1 c. à soupe d'huile d'olive, citron"
+      "90 g quinoa cuit",
+      "1 c. à s. huile d'olive, citron"
     ],
     "steps": [
-      "Faire fondre doucement les poireaux à l'étouffée pendant 12 minutes.",
-      "Cuire le cabillaud à la vapeur ou en papillote 10 minutes avec du citron.",
-      "Servir avec la petite portion de quinoa et l'huile d'olive."
-    ]
+      "Fondre les poireaux 12 min à l'étouffée.",
+      "Cuire le cabillaud 10 min à la vapeur avec citron."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_omelette_champignons_epinards",
+    "id": "din_03",
     "title": "Omelette aux champignons de Paris et épinards frais",
     "mealType": "DINER",
     "prepMinutes": 10,
@@ -605,21 +1419,22 @@
       "Riche en protéines",
       "Végétarien"
     ],
-    "whySmop": "Dîner ultra-rapide quasi sans glucides, très riche en magnésium (épinards) et protéines digestes.",
-    "plateOrderTip": "Accompagner d'une petite salade verte ou d'une tranche fine de pain au levain si faim plus marquée.",
+    "whySmop": "Dîner léger quasi sans glucides, très riche en magnésium.",
+    "plateOrderTip": "Accompagner d'une salade verte si faim plus grande.",
     "ingredients": [
       "3 œufs",
-      "150 g de champignons de Paris émincés",
-      "100 g d'épinards frais",
-      "1 c. à soupe d'huile d'olive, ail et persil"
+      "150 g champignons de Paris",
+      "100 g épinards frais",
+      "1 c. à s. huile d'olive, persil"
     ],
     "steps": [
-      "Faire sauter les champignons à l'huile d'olive puis ajouter les épinards jusqu'à ce qu'ils tombent.",
-      "Verser les œufs battus et cuire à feu doux jusqu'à consistance baveuse."
-    ]
+      "Faire sauter champignons puis épinards.",
+      "Verser les œufs battus et cuire doucement."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_tempeh_chou_fleur_roti",
+    "id": "din_04",
     "title": "Poêlée de tempeh mariné et chou-fleur rôti au sésame",
     "mealType": "DINER",
     "prepMinutes": 25,
@@ -634,23 +1449,23 @@
       "Anti-inflammatoire",
       "Riche en protéines"
     ],
-    "whySmop": "Le tempeh fermenté soutient le microbiote et le chou-fleur apporte des composés détoxifiants.",
-    "plateOrderTip": "Assaisonner de purée de sésame (tahini) citronnée en filet.",
+    "whySmop": "Crucifères détoxifiants et soja fermenté digeste.",
+    "plateOrderTip": "Finir par un filet de sauce tahini-citron.",
     "ingredients": [
-      "100 g de tempeh en lamelles",
-      "200 g de fleurettes de chou-fleur",
-      "1 c. à soupe d'huile d'olive, 1 c. à soupe de tamari",
-      "1 c. à café de tahini + jus de citron, graines de sésame"
+      "100 g tempeh",
+      "200 g chou-fleur",
+      "1 c. à s. tamari, cumin, huile d'olive",
+      "1 c. à c. tahini + citron, sésame"
     ],
     "steps": [
-      "Rôtir le chou-fleur 20 minutes à 190 degrés avec huile d'olive et cumin.",
-      "Saisir les lamelles de tempeh laquées au tamari pendant 6 minutes.",
-      "Servir ensemble avec un filet de sauce tahini-citron."
-    ]
+      "Rôtir le chou-fleur 20 min à 190 degrés.",
+      "Saisir le tempeh au tamari 6 min et napper de sauce tahini."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_salade_artichaut_sardines",
-    "title": "Salade d'artichauts, sardines à l'huile d'olive et œuf mollet",
+    "id": "din_05",
+    "title": "Salade tiède artichauts, sardines à l'huile et œuf mollet",
     "mealType": "DINER",
     "prepMinutes": 12,
     "kcalApprox": 430,
@@ -664,23 +1479,23 @@
       "Riche en oméga-3",
       "Anti-inflammatoire"
     ],
-    "whySmop": "Prébiotiques de l'artichaut + oméga-3 des sardines : idéal le soir pour calmer l'inflammation.",
-    "plateOrderTip": "Conserver l'huile d'olive vierge de la boîte de sardines si elle est de bonne qualité.",
+    "whySmop": "Prébiotiques de l'artichaut + oméga-3 des sardines pour calmer l'inflammation.",
+    "plateOrderTip": "Utiliser l'huile d'olive de qualité de la boîte si disponible.",
     "ingredients": [
-      "150 g de cœurs d'artichauts cuits",
-      "1 boîte de sardines à l'huile d'olive",
-      "1 œuf mollet (6 min)",
+      "150 g cœurs d'artichauts",
+      "1 boîte sardines huile d'olive",
+      "1 œuf mollet",
       "Tomates cerises, roquette, citron"
     ],
     "steps": [
-      "Cuire l'œuf 6 minutes dans l'eau frémissante puis refroidir.",
-      "Disposer roquette, artichauts, tomates cerises et sardines.",
-      "Ajouter l'œuf mollet coupé en deux et un filet de citron."
-    ]
+      "Cuire l'œuf 6 min.",
+      "Disposer roquette, artichauts, tomates et sardines puis l'œuf mollet."
+    ],
+    "isCustom": false
   },
   {
-    "id": "rec_soupe_miso_sarrasin",
-    "title": "Bouillon miso au tofu, champignons et nouilles de sarrasin",
+    "id": "din_06",
+    "title": "Bouillon miso tofu, brocolis et nouilles de sarrasin",
     "mealType": "DINER",
     "prepMinutes": 15,
     "kcalApprox": 360,
@@ -694,17 +1509,286 @@
       "Végétarien",
       "Anti-inflammatoire"
     ],
-    "whySmop": "Chaud et apaisant le soir ; le miso non pasteurisé soutient la flore intestinale sans lourdeur.",
-    "plateOrderTip": "Diluer la pâte miso hors ébullition pour préserver les ferments vivants.",
+    "whySmop": "Réconfortant et probiotique si le miso est dilué hors ébullition.",
+    "plateOrderTip": "Ajouter le miso hors du feu.",
     "ingredients": [
-      "50 g de nouilles 100 % sarrasin (soba)",
-      "100 g de tofu en dés",
-      "100 g de champignons émincés et 100 g de brocoli",
-      "1 c. à soupe de pâte miso, gingembre"
+      "50 g nouilles 100 % sarrasin",
+      "100 g tofu en dés",
+      "100 g brocoli, 100 g champignons",
+      "1 c. à s. pâte miso, gingembre"
     ],
     "steps": [
-      "Cuire les brocolis, champignons et nouilles de sarrasin 6 minutes dans l'eau frémissante avec le gingembre.",
-      "Couper le feu, délayer la pâte miso et ajouter les dés de tofu."
-    ]
+      "Cuire nouilles, brocolis et champignons 6 min.",
+      "Couper le feu, délayer le miso et ajouter le tofu."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "din_07",
+    "title": "Velouté de courgettes, curcuma, lait de coco et pois chiches rôtis",
+    "mealType": "DINER",
+    "prepMinutes": 22,
+    "kcalApprox": 370,
+    "proteinG": 14,
+    "fiberG": 9,
+    "carbsG": 24,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 93,
+    "tags": [
+      "Végétarien",
+      "Anti-inflammatoire"
+    ],
+    "whySmop": "Léger mais croquant et protéiné grâce aux pois chiches rôtis en garniture.",
+    "plateOrderTip": "Ajouter une pincée de poivre noir avec le curcuma.",
+    "ingredients": [
+      "2 courgettes",
+      "1 oignon, 50 ml lait de coco",
+      "80 g pois chiches rôtis aux épices",
+      "Curcuma, poivre, huile d'olive"
+    ],
+    "steps": [
+      "Cuire courgettes et oignon 15 min puis mixer avec lait de coco et curcuma.",
+      "Servir avec pois chiches rôtis."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "din_08",
+    "title": "Filet de poulet au romarin, riz de chou-fleur et épinards",
+    "mealType": "DINER",
+    "prepMinutes": 18,
+    "kcalApprox": 365,
+    "proteinG": 32,
+    "fiberG": 7,
+    "carbsG": 7,
+    "glycemicLabel": "IG quasi nul",
+    "smopScore": 95,
+    "tags": [
+      "Express",
+      "Riche en protéines",
+      "Anti-inflammatoire"
+    ],
+    "whySmop": "Remplace le riz du soir par du chou-fleur râpé sauté pour un sommeil serein.",
+    "plateOrderTip": "Râper le chou-fleur cru puis le saisir 4 min seulement pour garder du croquant.",
+    "ingredients": [
+      "130 g blanc de poulet",
+      "200 g chou-fleur râpé cru",
+      "100 g épinards frais",
+      "Romarin, ail, huile d'olive"
+    ],
+    "steps": [
+      "Cuire le poulet au romarin.",
+      "Saisir le chou-fleur râpé et les épinards à l'ail 5 min."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "din_09",
+    "title": "Filet de dorade au four, fenouil rôti et tomates cerises",
+    "mealType": "DINER",
+    "prepMinutes": 25,
+    "kcalApprox": 385,
+    "proteinG": 29,
+    "fiberG": 7,
+    "carbsG": 9,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 95,
+    "tags": [
+      "Anti-inflammatoire",
+      "Riche en protéines"
+    ],
+    "whySmop": "Le fenouil rôti limite les ballonnements du soir.",
+    "plateOrderTip": "Arroser d'un trait d'huile de colza ou olive en sortie de four.",
+    "ingredients": [
+      "140 g filet de dorade",
+      "1 bulbe de fenouil émincé",
+      "120 g tomates cerises",
+      "1 c. à s. huile d'olive, thym, citron"
+    ],
+    "steps": [
+      "Rôtir le fenouil 15 min à 190 degrés.",
+      "Ajouter la dorade et les tomates puis cuire encore 10 min."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "din_10",
+    "title": "Spaghettis de courgette, sauce bolognaise de lentilles vertes",
+    "mealType": "DINER",
+    "prepMinutes": 20,
+    "kcalApprox": 360,
+    "proteinG": 17,
+    "fiberG": 10,
+    "carbsG": 24,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 94,
+    "tags": [
+      "Végétarien",
+      "Anti-inflammatoire",
+      "Anti-fringales"
+    ],
+    "whySmop": "Tout le réconfort d'une bolognaise riche sans les pâtes raffinées le soir.",
+    "plateOrderTip": "Parsemer de parmesan ou levure maltée.",
+    "ingredients": [
+      "2 courgettes en rubans ou spaghettis",
+      "140 g lentilles vertes cuites",
+      "150 g coulis tomate nature",
+      "Ail, origan, 1 c. à s. huile d'olive"
+    ],
+    "steps": [
+      "Mijoter tomates, ail, origan et lentilles 10 min.",
+      "Poêler 3 min les spaghettis de courgette et napper."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "din_11",
+    "title": "Tofu fumé ou dinde sautée, poêlée de brocolis et asperges",
+    "mealType": "DINER",
+    "prepMinutes": 15,
+    "kcalApprox": 350,
+    "proteinG": 26,
+    "fiberG": 8,
+    "carbsG": 9,
+    "glycemicLabel": "IG quasi nul",
+    "smopScore": 94,
+    "tags": [
+      "Express",
+      "Riche en protéines",
+      "Anti-inflammatoire"
+    ],
+    "whySmop": "Deux légumes riches en composés détoxifiants et fibres légères.",
+    "plateOrderTip": "Ajouter quelques graines de sésame ou amandes.",
+    "ingredients": [
+      "130 g dinde ou tofu fumé",
+      "150 g brocolis",
+      "120 g asperges vertes",
+      "1 c. à s. huile d'olive, citron, gingembre"
+    ],
+    "steps": [
+      "Saisir la protéine 6 min.",
+      "Ajouter brocolis et asperges sautés croquants."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "din_12",
+    "title": "Salade d'endives, noix de Grenoble, roquefort/feta et pomme",
+    "mealType": "DINER",
+    "prepMinutes": 8,
+    "kcalApprox": 380,
+    "proteinG": 14,
+    "fiberG": 8,
+    "carbsG": 16,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 89,
+    "tags": [
+      "Express",
+      "Riche en oméga-3",
+      "Végétarien"
+    ],
+    "whySmop": "Endives prébiotiques, oméga-3 des noix et vinaigrette au vinaigre de cidre.",
+    "plateOrderTip": "Ajouter un œuf dur pour monter l'apport protéique du soir.",
+    "ingredients": [
+      "2 endives émincées",
+      "1/2 pomme en dés",
+      "25 g noix de Grenoble",
+      "40 g feta de brebis",
+      "1 œuf dur, huile de colza, cidre"
+    ],
+    "steps": [
+      "Mélanger endives, pomme, noix et feta.",
+      "Servir avec l'œuf dur et vinaigrette colza-cidre."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "din_13",
+    "title": "Soupe épaisse de pois cassés au thym et graines de courge",
+    "mealType": "DINER",
+    "prepMinutes": 25,
+    "kcalApprox": 395,
+    "proteinG": 19,
+    "fiberG": 13,
+    "carbsG": 36,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 93,
+    "tags": [
+      "Végétarien",
+      "Anti-fringales"
+    ],
+    "whySmop": "IG très bas (25) et richesse en fibres qui évitent les réveils nocturnes de faim.",
+    "plateOrderTip": "Ajouter un filet d'huile d'olive crue dans l'assiette.",
+    "ingredients": [
+      "80 g pois cassés",
+      "1 poireau et 1 carotte",
+      "Thym, laurier, 600 ml bouillon",
+      "1 c. à s. graines de courge"
+    ],
+    "steps": [
+      "Cuire pois cassés et légumes 22 min dans le bouillon.",
+      "Mixer partiellement et garnir de graines de courge."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "din_14",
+    "title": "Aubergine rôtie au four, pois chiches épicés et sauce yaourt-tahini",
+    "mealType": "DINER",
+    "prepMinutes": 28,
+    "kcalApprox": 415,
+    "proteinG": 16,
+    "fiberG": 12,
+    "carbsG": 26,
+    "glycemicLabel": "IG très bas",
+    "smopScore": 94,
+    "tags": [
+      "Végétarien",
+      "Anti-inflammatoire",
+      "Anti-fringales"
+    ],
+    "whySmop": "Plat complet végétarien fondant et riche en antioxydants.",
+    "plateOrderTip": "Parsemer de persil ou graines de grenade.",
+    "ingredients": [
+      "1 aubergine coupée en deux",
+      "100 g pois chiches cuits",
+      "80 g yaourt grec + 1 c. à c. tahini + citron",
+      "Cumin, huile d'olive"
+    ],
+    "steps": [
+      "Quadriller et rôtir l'aubergine huilée 25 min à 200 degrés.",
+      "Ajouter les pois chiches épicés et napper de sauce yaourt-tahini."
+    ],
+    "isCustom": false
+  },
+  {
+    "id": "din_15",
+    "title": "Papillote de truite ou saumon, courgettes, citron et herbes",
+    "mealType": "DINER",
+    "prepMinutes": 20,
+    "kcalApprox": 410,
+    "proteinG": 28,
+    "fiberG": 5,
+    "carbsG": 6,
+    "glycemicLabel": "IG quasi nul",
+    "smopScore": 96,
+    "tags": [
+      "Riche en oméga-3",
+      "Anti-inflammatoire",
+      "Riche en protéines"
+    ],
+    "whySmop": "Cuisson douce qui préserve parfaitement les oméga-3.",
+    "plateOrderTip": "Compléter d'une petite portion de sarrasin ou quinoa si activité sportive le soir.",
+    "ingredients": [
+      "140 g filet de truite ou saumon",
+      "1 courgette en fines rondelles",
+      "1/2 poireau",
+      "Citron, aneth, 1 c. à c. huile d'olive"
+    ],
+    "steps": [
+      "Disposer légumes et poisson sur papier cuisson avec citron et aneth.",
+      "Refermer la papillote et cuire 16 min à 180 degrés."
+    ],
+    "isCustom": false
   }
 ]

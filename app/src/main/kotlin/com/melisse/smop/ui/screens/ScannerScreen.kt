@@ -3,6 +3,7 @@ package com.melisse.smop.ui.screens
 import android.Manifest
 import android.content.pm.PackageManager
 import android.util.Size
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
@@ -14,7 +15,10 @@ import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,17 +34,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FlashlightOff
 import androidx.compose.material.icons.outlined.FlashlightOn
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,6 +64,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,6 +91,7 @@ import com.melisse.smop.ui.components.EmptyStateCard
 import com.melisse.smop.ui.components.MelisseCard
 import com.melisse.smop.ui.components.NovaBadge
 import com.melisse.smop.ui.components.NutriScorePill
+import com.melisse.smop.ui.components.ScannerHeroIllustration
 import com.melisse.smop.ui.components.SectionHeader
 import com.melisse.smop.ui.components.SmopScoreBadge
 import java.util.concurrent.Executors
@@ -102,6 +108,7 @@ fun ScannerScreen(
   onDeleteHistoryProduct: (String) -> Unit,
   onDismissProduct: () -> Unit,
   onSelectAlternativeFood: (FoodItem) -> Unit,
+  onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
   showLiveCamera: Boolean = true
 ) {
@@ -112,49 +119,106 @@ fun ScannerScreen(
         PackageManager.PERMISSION_GRANTED
     )
   }
+  var isCameraOpen by rememberSaveable { mutableStateOf(false) }
+  var torchEnabled by remember { mutableStateOf(false) }
+
   val permissionLauncher = rememberLauncherForActivityResult(
     ActivityResultContracts.RequestPermission()
   ) { granted ->
     hasCameraPermission = granted
+    if (granted) {
+      isCameraOpen = true
+    }
   }
-  var torchEnabled by remember { mutableStateOf(false) }
+
+  BackHandler(enabled = isCameraOpen) {
+    isCameraOpen = false
+    torchEnabled = false
+  }
 
   LazyColumn(
     modifier = modifier.fillMaxSize(),
-    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp)
   ) {
     item {
-      Column {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+      ) {
         Text(
           text = "Scanner un produit",
           style = MaterialTheme.typography.headlineMedium,
-          color = MaterialTheme.colorScheme.onBackground
+          color = MaterialTheme.colorScheme.onBackground,
+          modifier = Modifier.weight(1f)
         )
-        Text(
-          text = "Code-barres ou QR via Open Food Facts, noté selon les critères SMOP",
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        IconButton(onClick = onOpenSettings, modifier = Modifier.size(48.dp)) {
+          Icon(Icons.Outlined.Settings, contentDescription = "Paramètres")
+        }
       }
     }
 
     item {
-      if (showLiveCamera && hasCameraPermission) {
-        CameraBarcodeScannerBox(
-          torchEnabled = torchEnabled,
-          isPaused = scannerState.isLoading || scannerState.activeProduct != null,
-          onToggleTorch = { torchEnabled = !torchEnabled },
-          onBarcodeDetected = onBarcodeLookup
-        )
-      } else {
-        EmptyStateCard(
-          icon = Icons.Outlined.CameraAlt,
-          title = "Activer la caméra pour scanner",
-          description = "Scannez le code-barres d'un produit en magasin pour lire son Nutri-Score, son groupe NOVA, ses sucres cachés et son score SMOP.",
-          actionLabel = "Autoriser la caméra",
-          onAction = { permissionLauncher.launch(Manifest.permission.CAMERA) }
-        )
+      AnimatedContent(
+        targetState = isCameraOpen && showLiveCamera && hasCameraPermission,
+        transitionSpec = { fadeIn() togetherWith fadeOut() },
+        label = "scannerCameraState"
+      ) { cameraActive ->
+        if (cameraActive) {
+          CameraBarcodeScannerBox(
+            torchEnabled = torchEnabled,
+            isPaused = scannerState.isLoading || scannerState.activeProduct != null,
+            onToggleTorch = { torchEnabled = !torchEnabled },
+            onCloseCamera = {
+              isCameraOpen = false
+              torchEnabled = false
+            },
+            onBarcodeDetected = { code ->
+              isCameraOpen = false
+              torchEnabled = false
+              onBarcodeLookup(code)
+            }
+          )
+        } else {
+          MelisseCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+              horizontalAlignment = Alignment.CenterHorizontally,
+              verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+              ScannerHeroIllustration()
+              Text(
+                text = "Code-barres ou QR alimentaire",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+              )
+              Text(
+                text = "Obtenez le score SMOP, le Nutri-Score, le groupe NOVA et les sucres cachés en magasin.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+              )
+              Button(
+                onClick = {
+                  if (hasCameraPermission) {
+                    isCameraOpen = true
+                  } else {
+                    permissionLauncher.launch(Manifest.permission.CAMERA)
+                  }
+                },
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .height(48.dp)
+              ) {
+                Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Lancer le scanner")
+              }
+            }
+          }
+        }
       }
     }
 
@@ -225,7 +289,7 @@ fun ScannerScreen(
     item {
       SectionHeader(
         title = "Historique des scans",
-        subtitle = "${scanHistory.size} produit(s) enregistré(s) sur l'appareil"
+        subtitle = "${scanHistory.size} produit(s) enregistré(s)"
       )
     }
 
@@ -234,7 +298,7 @@ fun ScannerScreen(
         EmptyStateCard(
           icon = Icons.Outlined.QrCodeScanner,
           title = "Aucun produit scanné",
-          description = "Vos analyses restent stockées localement sur votre téléphone pour comparer rapidement deux produits en rayon."
+          description = "Vos analyses restent stockées localement sur votre téléphone."
         )
       }
     } else {
@@ -331,6 +395,7 @@ private fun CameraBarcodeScannerBox(
   torchEnabled: Boolean,
   isPaused: Boolean,
   onToggleTorch: () -> Unit,
+  onCloseCamera: () -> Unit,
   onBarcodeDetected: (String) -> Unit
 ) {
   val context = LocalContext.current
@@ -432,7 +497,7 @@ private fun CameraBarcodeScannerBox(
   Box(
     modifier = Modifier
       .fillMaxWidth()
-      .height(250.dp)
+      .height(280.dp)
       .clip(RoundedCornerShape(18.dp))
   ) {
     AndroidView(
@@ -440,7 +505,6 @@ private fun CameraBarcodeScannerBox(
       modifier = Modifier.fillMaxSize()
     )
 
-    // Viewfinder corner brackets
     val frameColor = Color.White.copy(alpha = 0.88f)
     Canvas(modifier = Modifier.fillMaxSize()) {
       val boxW = size.width * 0.68f
@@ -452,33 +516,28 @@ private fun CameraBarcodeScannerBox(
       val corner = 24.dp.toPx()
       val stroke = 3.dp.toPx()
 
-      // Top-left
       drawLine(frameColor, Offset(left, top), Offset(left + corner, top), stroke, StrokeCap.Round)
       drawLine(frameColor, Offset(left, top), Offset(left, top + corner), stroke, StrokeCap.Round)
-      // Top-right
       drawLine(frameColor, Offset(right - corner, top), Offset(right, top), stroke, StrokeCap.Round)
       drawLine(frameColor, Offset(right, top), Offset(right, top + corner), stroke, StrokeCap.Round)
-      // Bottom-left
       drawLine(frameColor, Offset(left, bottom - corner), Offset(left, bottom), stroke, StrokeCap.Round)
       drawLine(frameColor, Offset(left, bottom), Offset(left + corner, bottom), stroke, StrokeCap.Round)
-      // Bottom-right
       drawLine(frameColor, Offset(right - corner, bottom), Offset(right, bottom), stroke, StrokeCap.Round)
       drawLine(frameColor, Offset(right, bottom - corner), Offset(right, bottom), stroke, StrokeCap.Round)
     }
 
-    Surface(
-      shape = RoundedCornerShape(999.dp),
-      color = Color.Black.copy(alpha = 0.55f),
+    FilledTonalIconButton(
+      onClick = onCloseCamera,
+      colors = IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = Color.Black.copy(alpha = 0.55f),
+        contentColor = Color.White
+      ),
       modifier = Modifier
-        .align(Alignment.BottomStart)
-        .padding(12.dp)
+        .align(Alignment.TopStart)
+        .padding(10.dp)
+        .size(48.dp)
     ) {
-      Text(
-        text = if (isPaused) "Analyse en cours..." else "Visez un code-barres alimentaire",
-        style = MaterialTheme.typography.labelMedium,
-        color = Color.White,
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-      )
+      Icon(Icons.Outlined.Close, contentDescription = "Fermer le scanner")
     }
 
     FilledTonalIconButton(
@@ -495,6 +554,21 @@ private fun CameraBarcodeScannerBox(
       Icon(
         imageVector = if (torchEnabled) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff,
         contentDescription = if (torchEnabled) "Éteindre le flash" else "Allumer le flash"
+      )
+    }
+
+    Surface(
+      shape = RoundedCornerShape(999.dp),
+      color = Color.Black.copy(alpha = 0.55f),
+      modifier = Modifier
+        .align(Alignment.BottomCenter)
+        .padding(12.dp)
+    ) {
+      Text(
+        text = if (isPaused) "Analyse en cours..." else "Visez un code-barres alimentaire",
+        style = MaterialTheme.typography.labelMedium,
+        color = Color.White,
+        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
       )
     }
   }

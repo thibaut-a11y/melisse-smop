@@ -1,59 +1,53 @@
-# Mélisse - Suivi quotidien SMOP / SOPK (Android)
+# Mélisse — Suivi du cycle et nutrition SOPK / SMOP
 
-Application Android native (Kotlin / Jetpack Compose / Material 3) conçue pour le suivi quotidien du **SMOP / SOPK** (syndrome des ovaires polykystiques), avec stockage 100 % local sur le téléphone et aucune collecte de données.
+Application Android native (Kotlin, Jetpack Compose, Material 3) conçue pour l'observation du cycle irrégulier, le journal bien-être quotidien, le scan de produits alimentaires et la découverte d'aliments et de plats adaptés au syndrome des ovaires micropolykystiques (SOPK / SMOP).
 
-## Télécharger et installer l'APK (v1.0.0)
+Dernière version : **v1.1.0** — [Télécharger l'APK Android (v1.1.0)](https://github.com/thibaut-a11y/melisse-smop/releases/latest/download/melisse-smop-v1.1.0-android.apk)
 
-1. Rendez-vous dans la section **Releases** du dépôt : `https://github.com/thibaut-a11y/melisse-smop/releases`
-2. Téléchargez le fichier `melisse-smop-v1.0.0-android.apk` depuis votre téléphone Android (Android 8.0 / API 26 minimum).
-3. Ouvrez le fichier téléchargé et autorisez l'installation depuis cette source si Android le demande.
+## Fonctionnalités principales
 
-## Fonctionnalités de la V1
+1. **Suivi du cycle**
+   - Cadran circulaire du cycle en cours (jour actuel, règles enregistrées, plage de référence personnalisable).
+   - Enregistrement et modification des dates de règles sur le calendrier mensuel.
+   - Comparatif visuel des durées de cycles passés (court, normal, long) et calcul de moyenne, min/max et écart d'amplitude.
+   - Partage direct du bilan au format texte vers le médecin ou la sage-femme.
 
-1. **Suivi du cycle menstruel (`Cycle`)**
-   - Enregistrement des dates de début et de fin des règles, intensité du flux et notes.
-   - Calcul automatique de la durée des cycles, moyenne, min/max, variabilité et détection des cycles **trop courts (< 21 jours)** ou **trop longs (> 35 jours)**, sans imposer de prédiction rigide sur 28 jours.
-   - Graphique comparatif visuel par rapport à la plage 21-35 jours et calendrier mensuel interactif.
-   - Export texte récapitulatif pour préparer un rendez-vous médical.
+2. **Journal quotidien et tableau interactif**
+   - Ruban hebdomadaire interactif pour naviguer entre les journées et repérer les jours renseignés.
+   - Saisie du ressenti (`Stress`, `Humeur`, `Énergie`, `Sommeil` de 1 à 5) et des symptômes courants ou personnalisés avec niveau d'intensité (1 à 3).
+   - Tableau de synthèse sur 7, 14 ou 30 jours avec courbe multipiste tactile (`Canvas`) et inspection détaillée d'un jour au toucher.
 
-2. **Tableau bien-être & suivi des symptômes (`Journal`)**
-   - Check-in quotidien rapide (notes de 1 à 5) : **stress, humeur, énergie, sommeil**.
-   - Sélection multi-niveaux (Léger 1, Modéré 2, Fort 3) parmi 17 symptômes courants liés au SMOP (fatigue, fringales, ballonnements, douleurs, acné, chute de cheveux, etc.) + ajout de symptômes personnalisés.
-   - Vue **Tableau** sur 7, 14 ou 30 jours avec moyennes, matrice quotidienne et symptômes les plus fréquents.
+3. **Scanner code-barres (Open Food Facts)**
+   - Activation manuelle de la caméra (`Lancer le scanner`, CameraX + ML Kit Barcode) sans ouverture automatique au chargement de l'onglet.
+   - Saisie manuelle possible du code-barres EAN et consultation de l'historique local.
+   - Analyse nutritionnelle orientée SMOP : score 0-100, Nutri-Score, groupe NOVA, sucres ajoutés, additifs et alternatives plus favorables.
 
-3. **Scanner code-barres façon Yuka (`Scanner`)**
-   - Lecture en direct par caméra (CameraX + ML Kit intégré hors-ligne pour EAN-13, EAN-8, UPC, Code-128, QR) ou saisie manuelle.
-   - Interrogation de l'API **Open Food Facts** (`fr.openfoodfacts.org`) avec calcul local d'un **score SMOP sur 100** tenant compte des sucres, fibres, protéines, graisses saturées, Nutri-Score, degré de transformation **NOVA (1-4)**, additifs et sucres/farines raffinées cachés dans la liste d'ingrédients.
-   - Historique local des produits scannés et conseils concrets pour équilibrer le repas.
+4. **Bibliothèque d'aliments (280 fiches)**
+   - Recherche rapide et panneau de filtres dépliable (repère SMOP, tri, catégorie).
+   - Détail par aliment : index glycémique (IG), charge glycémique (CG), glucides, fibres, protéines, portion de référence et explication pratique.
 
-4. **Bibliothèque d'aliments repères (`Aliments`)**
-   - Catalogue embarqué de **100 aliments courants en français** (valeurs inspirées de la table Ciqual / ANSES et index/charge glycémique de référence), notés pour le SMOP avec explications, conseils d'association et alternatives mieux notées.
-   - Recherche instantanée insensible aux accents et passerelle vers la recherche en ligne **Open Food Facts** pour les produits du commerce.
+5. **Idées de plats (60 recettes intégrées + Mes plats)**
+   - Suggestion du moment, filtrage par moment de journée (`Petit-déjeuner`, `Déjeuner`, `Collation`, `Dîner`), temps, objectif nutritionnel et favoris.
+   - Création, édition et suppression de recettes personnelles (`Mes plats`) enregistrées localement en SQLite.
 
-5. **Suggestions de plats adaptés (`Plats`)**
-   - **24 recettes françaises à index glycémique bas** (petit-déjeuner, déjeuner, collation, dîner) avec ingrédients, étapes, temps de préparation, macros estimées, intérêt SMOP et conseil sur l'ordre des aliments dans l'assiette.
-   - Suggestion du moment adaptée à l'heure et aux symptômes saisis dans le journal du jour, plus gestion des favoris.
+6. **Paramètres et confidentialité**
+   - Choix de 4 palettes de couleurs (`Botanique`, `Corail et Sauge`, `Brume Lavande`, `Océan Minéral`) et du mode d'affichage (`Système`, `Clair`, `Sombre`).
+   - Réglage des seuils de cycle court et cycle long (par défaut 21 à 35 jours).
+   - Stockage 100 % local sans compte ni télémétrie, et mention médicale informative dédiée.
 
-## Confidentialité et stockage
+## Architecture technique
 
-- Toutes vos données personnelles (cycles, notes, bien-être, symptômes, favoris, historique de scans) sont stockées **uniquement en local sur votre téléphone** dans une base SQLite (`melisse_smop.db`).
-- Aucun compte, aucune télémétrie, aucune publicité.
-- Une connexion Internet est utilisée uniquement lorsque vous scannez un code-barres ou lancez une recherche produit sur Open Food Facts.
+- Langage : Kotlin (`2.3.20`) avec Jetpack Compose (`Compose BOM 2026.03.01`) et Material 3.
+- Persistance locale : SQLite (`SQLiteOpenHelper`, schéma v2 avec cycles, journal, scans, favoris et recettes personnelles) et `SharedPreferences` pour les réglages visuels et seuils de cycle.
+- Caméra et réseau : CameraX (`1.4.2`), Google ML Kit Barcode Scanning (`17.3.0`), clients REST Open Food Facts v2 (aucune image envoyée).
+- Catalogue embarqué : `app/src/main/assets/foods_smop_fr.json` (280 aliments) et `app/src/main/assets/recipes_smop_fr.json` (60 recettes).
 
-## Compiler depuis les sources
+## Compilation et tests locaux
 
-Prérequis : JDK 17 et Android SDK (API 36).
+Prérequis : JDK 17 et Android SDK (compileSdk / targetSdk 36, minSdk 26).
 
 ```powershell
-.\gradlew.bat testDebugUnitTest assembleDebug
+.\gradlew.bat testDebugUnitTest assembleDebug --no-daemon
 ```
 
-L'APK généré se trouve dans `app/build/outputs/apk/debug/app-debug.apk`.
-
-## Feuille de route (V2 envisagée)
-
-- Analyse de photos de plats entiers via un modèle Vision local auto-hébergé (Ollama sur PC personnel via Tailscale) pour estimer la composition de l'assiette sans dépendre d'API payantes.
-
-## Avertissement médical
-
-Mélisse est un outil personnel d'observation et d'information nutritionnelle. Elle ne constitue ni un dispositif médical, ni un outil de diagnostic, ni une méthode contraceptive, et ne remplace pas l'avis d'un médecin, gynécologue ou diététicien-nutritionniste.
+L'APK debug généré se trouve dans `app/build/outputs/apk/debug/app-debug.apk`.

@@ -12,13 +12,22 @@ object CycleAnalyzer {
   const val MAX_NORMAL_DAYS = 35
   const val IRREGULARITY_SPREAD_THRESHOLD = 9
 
-  fun classifyLength(lengthDays: Int): CycleStatus = when {
-    lengthDays < MIN_NORMAL_DAYS -> CycleStatus.TROP_COURT
-    lengthDays > MAX_NORMAL_DAYS -> CycleStatus.TROP_LONG
+  fun classifyLength(
+    lengthDays: Int,
+    minNormalDays: Int = MIN_NORMAL_DAYS,
+    maxNormalDays: Int = MAX_NORMAL_DAYS
+  ): CycleStatus = when {
+    lengthDays < minNormalDays -> CycleStatus.TROP_COURT
+    lengthDays > maxNormalDays -> CycleStatus.TROP_LONG
     else -> CycleStatus.NORMAL
   }
 
-  fun analyze(entries: List<CycleEntry>, today: LocalDate = LocalDate.now()): CycleSummary {
+  fun analyze(
+    entries: List<CycleEntry>,
+    today: LocalDate = LocalDate.now(),
+    minNormalDays: Int = MIN_NORMAL_DAYS,
+    maxNormalDays: Int = MAX_NORMAL_DAYS
+  ): CycleSummary {
     if (entries.isEmpty()) {
       return CycleSummary(
         currentCycleDay = null,
@@ -32,6 +41,9 @@ object CycleAnalyzer {
       )
     }
 
+    val safeMin = minNormalDays.coerceIn(14, 28)
+    val safeMax = maxNormalDays.coerceIn(safeMin + 3, 60)
+
     val chronological = entries.sortedBy { it.startDate }
     val computedAsc = chronological.mapIndexed { index, entry ->
       val next = chronological.getOrNull(index + 1)
@@ -40,11 +52,11 @@ object CycleAnalyzer {
         ComputedCycle(
           entry = entry,
           lengthDays = length,
-          status = classifyLength(length)
+          status = classifyLength(length, safeMin, safeMax)
         )
       } else {
         val elapsed = ChronoUnit.DAYS.between(entry.startDate, today).toInt() + 1
-        val currentStatus = if (elapsed > MAX_NORMAL_DAYS) CycleStatus.TROP_LONG else CycleStatus.EN_COURS
+        val currentStatus = if (elapsed > safeMax) CycleStatus.TROP_LONG else CycleStatus.EN_COURS
         ComputedCycle(
           entry = entry,
           lengthDays = null,
@@ -60,8 +72,7 @@ object CycleAnalyzer {
     val min = completedLengths.minOrNull()
     val max = completedLengths.maxOrNull()
     val spread = if (min != null && max != null) max - min else null
-    val hasOutOfRange = completedLengths.any { it < MIN_NORMAL_DAYS || it > MAX_NORMAL_DAYS } ||
-      currentDay > MAX_NORMAL_DAYS
+    val hasOutOfRange = completedLengths.any { it < safeMin || it > safeMax } || currentDay > safeMax
     val isIrregular = (spread != null && spread > IRREGULARITY_SPREAD_THRESHOLD) || hasOutOfRange
 
     return CycleSummary(

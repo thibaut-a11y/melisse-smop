@@ -1,5 +1,10 @@
 package com.melisse.smop.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -18,25 +23,41 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,6 +67,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.melisse.smop.domain.logic.FrenchTextSearch
 import com.melisse.smop.domain.model.DailyCheckIn
@@ -53,150 +75,283 @@ import com.melisse.smop.domain.model.MealType
 import com.melisse.smop.domain.model.RecipeItem
 import com.melisse.smop.domain.model.SmopVerdict
 import com.melisse.smop.ui.components.EmptyStateCard
+import com.melisse.smop.ui.components.MealMomentGlyph
 import com.melisse.smop.ui.components.MelisseCard
 import com.melisse.smop.ui.components.MetricTile
-import com.melisse.smop.ui.components.SectionHeader
 import com.melisse.smop.ui.components.SmopScoreBadge
 import java.time.LocalTime
 
-@OptIn(ExperimentalMaterial3Api::class)
+private enum class MealFilterSegment {
+  TOUT,
+  PETIT_DEJ,
+  DEJEUNER,
+  COLLATION,
+  DINER,
+  MES_PLATS,
+  FAVORIS
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MealsScreen(
   recipes: List<RecipeItem>,
   favoriteIds: Set<String>,
   todayCheckIn: DailyCheckIn?,
   onToggleFavorite: (String) -> Unit,
+  onSaveCustomRecipe: (
+    existingId: String?,
+    title: String,
+    mealType: MealType,
+    prepMinutes: Int,
+    kcalApprox: Int,
+    proteinG: Int,
+    fiberG: Int,
+    carbsG: Int,
+    glycemicLabel: String,
+    smopScore: Int,
+    tags: List<String>,
+    whySmop: String,
+    plateOrderTip: String,
+    ingredients: List<String>,
+    steps: List<String>
+  ) -> Unit,
+  onDeleteCustomRecipe: (String) -> Unit,
+  onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
   currentHour: Int = LocalTime.now().hour
 ) {
-  var selectedMealType by remember { mutableStateOf<MealType?>(null) }
-  var selectedTag by remember { mutableStateOf("Tous") }
-  var onlyFavorites by remember { mutableStateOf(false) }
+  var segment by remember { mutableStateOf(MealFilterSegment.TOUT) }
+  var selectedTag by remember { mutableStateOf("Tout") }
+  var filtersExpanded by remember { mutableStateOf(false) }
   var query by remember { mutableStateOf("") }
   var openedRecipe by remember { mutableStateOf<RecipeItem?>(null) }
+  var showCreateSheet by remember { mutableStateOf(false) }
+  var editingRecipe by remember { mutableStateOf<RecipeItem?>(null) }
+  var recipePendingDelete by remember { mutableStateOf<RecipeItem?>(null) }
 
   val availableTags = remember(recipes) {
-    listOf("Tous") + recipes.flatMap { it.tags }.distinct()
+    listOf("Tout") + recipes.flatMap { it.tags }.distinct()
   }
 
   val contextualSuggestion = remember(recipes, todayCheckIn, currentHour) {
     pickContextualSuggestion(recipes, todayCheckIn, currentHour)
   }
 
-  val filteredRecipes = remember(recipes, selectedMealType, selectedTag, onlyFavorites, favoriteIds, query) {
+  val filteredRecipes = remember(recipes, segment, selectedTag, favoriteIds, query) {
     recipes.filter { rec ->
-      val matchMeal = selectedMealType == null || rec.mealType == selectedMealType
-      val matchTag = selectedTag == "Tous" || rec.tags.contains(selectedTag)
-      val matchFav = !onlyFavorites || favoriteIds.contains(rec.id)
+      val matchSegment = when (segment) {
+        MealFilterSegment.TOUT -> true
+        MealFilterSegment.PETIT_DEJ -> rec.mealType == MealType.PETIT_DEJEUNER
+        MealFilterSegment.DEJEUNER -> rec.mealType == MealType.DEJEUNER
+        MealFilterSegment.COLLATION -> rec.mealType == MealType.COLLATION
+        MealFilterSegment.DINER -> rec.mealType == MealType.DINER
+        MealFilterSegment.MES_PLATS -> rec.isCustom
+        MealFilterSegment.FAVORIS -> favoriteIds.contains(rec.id)
+      }
+      val matchTag = selectedTag == "Tout" || rec.tags.contains(selectedTag)
       val matchQuery = FrenchTextSearch.matches(
         "${rec.title} ${rec.ingredients.joinToString(" ")} ${rec.whySmop}",
         query
       )
-      matchMeal && matchTag && matchFav && matchQuery
+      matchSegment && matchTag && matchQuery
     }
   }
 
+  val chipColors = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+  )
+  val hasTagFilter = selectedTag != "Tout"
+
   LazyColumn(
     modifier = modifier.fillMaxSize(),
-    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp)
   ) {
     item {
-      Column {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+      ) {
         Text(
-          text = "Suggestions de plats",
+          text = "Idées de plats",
           style = MaterialTheme.typography.headlineMedium,
-          color = MaterialTheme.colorScheme.onBackground
+          color = MaterialTheme.colorScheme.onBackground,
+          modifier = Modifier.weight(1f)
         )
-        Text(
-          text = "Idées simples à index glycémique bas pour soutenir l'équilibre insulinique",
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        FilledTonalButton(
+          onClick = {
+            editingRecipe = null
+            showCreateSheet = true
+          },
+          modifier = Modifier.height(44.dp)
+        ) {
+          Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+          Spacer(Modifier.width(4.dp))
+          Text("Ajouter")
+        }
+        Spacer(Modifier.width(4.dp))
+        IconButton(onClick = onOpenSettings, modifier = Modifier.size(48.dp)) {
+          Icon(Icons.Outlined.Settings, contentDescription = "Paramètres")
+        }
       }
     }
 
     if (contextualSuggestion != null) {
       item {
         ContextualSuggestionBanner(
-          recipe = contextualSuggestion.first,
-          reason = contextualSuggestion.second,
-          onClick = { openedRecipe = contextualSuggestion.first }
+          recipe = contextualSuggestion,
+          onClick = { openedRecipe = contextualSuggestion }
         )
       }
     }
 
     item {
-      OutlinedTextField(
-        value = query,
-        onValueChange = { query = it },
-        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-        trailingIcon = {
-          if (query.isNotEmpty()) {
-            IconButton(onClick = { query = "" }, modifier = Modifier.size(48.dp)) {
-              Icon(Icons.Outlined.Clear, contentDescription = "Effacer")
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+      ) {
+        OutlinedTextField(
+          value = query,
+          onValueChange = { query = it },
+          leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+          trailingIcon = {
+            if (query.isNotEmpty()) {
+              IconButton(onClick = { query = "" }, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.Outlined.Clear, contentDescription = "Effacer")
+              }
             }
+          },
+          placeholder = { Text("Rechercher un plat...", maxLines = 1) },
+          shape = RoundedCornerShape(14.dp),
+          singleLine = true,
+          modifier = Modifier.weight(1f)
+        )
+        FilledTonalIconButton(
+          onClick = { filtersExpanded = !filtersExpanded },
+          colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = if (filtersExpanded || hasTagFilter) {
+              MaterialTheme.colorScheme.primaryContainer
+            } else {
+              MaterialTheme.colorScheme.surfaceContainerHigh
+            },
+            contentColor = if (filtersExpanded || hasTagFilter) {
+              MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+              MaterialTheme.colorScheme.onSurface
+            }
+          ),
+          modifier = Modifier.size(52.dp)
+        ) {
+          BadgedBox(
+            badge = {
+              if (hasTagFilter) Badge(containerColor = MaterialTheme.colorScheme.primary)
+            }
+          ) {
+            Icon(Icons.Outlined.Tune, contentDescription = "Filtres par thème")
           }
-        },
-        placeholder = { Text("Chercher un ingrédient ou un plat...") },
-        shape = RoundedCornerShape(14.dp),
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth()
-      )
-    }
-
-    item {
-      val chipColors = FilterChipDefaults.filterChipColors(
-        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-      )
-      LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        item {
-          FilterChip(
-            selected = selectedMealType == null && !onlyFavorites,
-            onClick = {
-              selectedMealType = null
-              onlyFavorites = false
-            },
-            label = { Text("Tous") },
-            colors = chipColors,
-            modifier = Modifier.height(44.dp)
-          )
-        }
-        items(MealType.entries) { type ->
-          FilterChip(
-            selected = selectedMealType == type,
-            onClick = {
-              selectedMealType = if (selectedMealType == type) null else type
-            },
-            label = { Text(type.label) },
-            colors = chipColors,
-            modifier = Modifier.height(44.dp)
-          )
-        }
-        item {
-          FilterChip(
-            selected = onlyFavorites,
-            onClick = { onlyFavorites = !onlyFavorites },
-            label = { Text("Favoris (${favoriteIds.size})") },
-            colors = chipColors,
-            modifier = Modifier.height(44.dp)
-          )
         }
       }
     }
 
     item {
-      val chipColors = FilterChipDefaults.filterChipColors(
-        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-      )
+      AnimatedVisibility(
+        visible = filtersExpanded,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically()
+      ) {
+        MelisseCard(
+          containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+          modifier = Modifier.fillMaxWidth()
+        ) {
+          Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+              text = "Objectifs et préférences",
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+              verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+              availableTags.forEach { tag ->
+                FilterChip(
+                  selected = selectedTag == tag,
+                  onClick = { selectedTag = tag },
+                  label = { Text(tag) },
+                  colors = chipColors
+                )
+              }
+            }
+          }
+        }
+      }
+    }
+
+    item {
       LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(availableTags) { tag ->
+        item {
           FilterChip(
-            selected = selectedTag == tag,
-            onClick = { selectedTag = tag },
-            label = { Text(tag) },
+            selected = segment == MealFilterSegment.TOUT,
+            onClick = { segment = MealFilterSegment.TOUT },
+            label = { Text("Tout") },
+            colors = chipColors,
+            modifier = Modifier.height(40.dp)
+          )
+        }
+        item {
+          FilterChip(
+            selected = segment == MealFilterSegment.PETIT_DEJ,
+            onClick = { segment = MealFilterSegment.PETIT_DEJ },
+            label = { Text(MealType.PETIT_DEJEUNER.shortLabel) },
+            colors = chipColors,
+            modifier = Modifier.height(40.dp)
+          )
+        }
+        item {
+          FilterChip(
+            selected = segment == MealFilterSegment.DEJEUNER,
+            onClick = { segment = MealFilterSegment.DEJEUNER },
+            label = { Text(MealType.DEJEUNER.shortLabel) },
+            colors = chipColors,
+            modifier = Modifier.height(40.dp)
+          )
+        }
+        item {
+          FilterChip(
+            selected = segment == MealFilterSegment.COLLATION,
+            onClick = { segment = MealFilterSegment.COLLATION },
+            label = { Text(MealType.COLLATION.shortLabel) },
+            colors = chipColors,
+            modifier = Modifier.height(40.dp)
+          )
+        }
+        item {
+          FilterChip(
+            selected = segment == MealFilterSegment.DINER,
+            onClick = { segment = MealFilterSegment.DINER },
+            label = { Text(MealType.DINER.shortLabel) },
+            colors = chipColors,
+            modifier = Modifier.height(40.dp)
+          )
+        }
+        item {
+          val customCount = recipes.count { it.isCustom }
+          FilterChip(
+            selected = segment == MealFilterSegment.MES_PLATS,
+            onClick = { segment = MealFilterSegment.MES_PLATS },
+            label = { Text(if (customCount > 0) "Mes plats ($customCount)" else "Mes plats") },
+            colors = chipColors,
+            modifier = Modifier.height(40.dp)
+          )
+        }
+        item {
+          FilterChip(
+            selected = segment == MealFilterSegment.FAVORIS,
+            onClick = { segment = MealFilterSegment.FAVORIS },
+            label = { Text("Favoris (${favoriteIds.size})") },
             colors = chipColors,
             modifier = Modifier.height(40.dp)
           )
@@ -206,22 +361,38 @@ fun MealsScreen(
 
     if (filteredRecipes.isEmpty()) {
       item {
-        EmptyStateCard(
-          icon = Icons.Outlined.RestaurantMenu,
-          title = "Aucune recette ne correspond",
-          description = "Modifiez les filtres ou la recherche pour explorer les 24 suggestions adaptées au SMOP.",
-          actionLabel = "Tout afficher",
-          onAction = {
-            selectedMealType = null
-            selectedTag = "Tous"
-            onlyFavorites = false
-            query = ""
-          }
-        )
+        if (segment == MealFilterSegment.MES_PLATS) {
+          EmptyStateCard(
+            icon = Icons.Outlined.RestaurantMenu,
+            title = "Aucun plat personnel",
+            description = "Ajoutez vos propres recettes favorites pour les retrouver ici à tout moment.",
+            actionLabel = "Ajouter un plat",
+            onAction = {
+              editingRecipe = null
+              showCreateSheet = true
+            }
+          )
+        } else {
+          EmptyStateCard(
+            icon = Icons.Outlined.RestaurantMenu,
+            title = "Aucun plat ne correspond",
+            description = "Modifiez la recherche ou réinitialisez les filtres.",
+            actionLabel = "Tout afficher",
+            onAction = {
+              segment = MealFilterSegment.TOUT
+              selectedTag = "Tout"
+              query = ""
+            }
+          )
+        }
       }
     } else {
       item {
-        SectionHeader(title = "${filteredRecipes.size} idée(s) de repas")
+        Text(
+          text = "${filteredRecipes.size} plat(s)",
+          style = MaterialTheme.typography.labelLarge,
+          color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
       }
       items(filteredRecipes, key = { it.id }) { recipe ->
         RecipeCard(
@@ -246,16 +417,61 @@ fun MealsScreen(
         recipe = activeRecipe,
         isFavorite = favoriteIds.contains(activeRecipe.id),
         onToggleFavorite = { onToggleFavorite(activeRecipe.id) },
+        onEdit = {
+          openedRecipe = null
+          editingRecipe = activeRecipe
+          showCreateSheet = true
+        },
+        onDelete = {
+          openedRecipe = null
+          recipePendingDelete = activeRecipe
+        },
         onClose = { openedRecipe = null }
       )
     }
+  }
+
+  if (showCreateSheet) {
+    AddEditRecipeSheet(
+      initialRecipe = editingRecipe,
+      onDismiss = { showCreateSheet = false },
+      onSave = { title, mealType, prepMinutes, kcal, prot, fib, carbs, giLabel, score, tags, why, tip, ings, steps ->
+        onSaveCustomRecipe(
+          editingRecipe?.id,
+          title, mealType, prepMinutes, kcal, prot, fib, carbs, giLabel, score, tags, why, tip, ings, steps
+        )
+        showCreateSheet = false
+      }
+    )
+  }
+
+  recipePendingDelete?.let { rec ->
+    AlertDialog(
+      onDismissRequest = { recipePendingDelete = null },
+      title = { Text("Supprimer ce plat personnel ?") },
+      text = { Text("« ${rec.title} » sera retiré de vos plats enregistrés.") },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            onDeleteCustomRecipe(rec.id)
+            recipePendingDelete = null
+          }
+        ) {
+          Text("Supprimer", color = MaterialTheme.colorScheme.error)
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { recipePendingDelete = null }) {
+          Text("Annuler")
+        }
+      }
+    )
   }
 }
 
 @Composable
 private fun ContextualSuggestionBanner(
   recipe: RecipeItem,
-  reason: String,
   onClick: () -> Unit
 ) {
   MelisseCard(
@@ -263,32 +479,34 @@ private fun ContextualSuggestionBanner(
     containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
     modifier = Modifier.fillMaxWidth()
   ) {
-    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-      ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(14.dp),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      MealMomentGlyph(
+        mealType = recipe.mealType,
+        tint = MaterialTheme.colorScheme.onPrimaryContainer
+      )
+      Spacer(Modifier.width(12.dp))
+      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-          text = "Suggestion du moment · ${recipe.mealType.label}",
-          style = MaterialTheme.typography.labelLarge,
-          color = MaterialTheme.colorScheme.onPrimaryContainer
+          text = "Suggestion du moment",
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
         )
         Text(
-          text = "${recipe.prepMinutes} min",
-          style = MaterialTheme.typography.labelMedium,
+          text = recipe.title,
+          style = MaterialTheme.typography.titleMedium,
           color = MaterialTheme.colorScheme.onPrimaryContainer
         )
       }
+      Spacer(Modifier.width(8.dp))
       Text(
-        text = recipe.title,
-        style = MaterialTheme.typography.titleMedium,
+        text = "${recipe.prepMinutes} min",
+        style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onPrimaryContainer
-      )
-      Text(
-        text = reason,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
       )
     }
   }
@@ -309,12 +527,31 @@ private fun RecipeCard(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
       ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-          Text(
-            text = recipe.mealType.label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary
-          )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+          ) {
+            MealMomentGlyph(mealType = recipe.mealType, modifier = Modifier.size(16.dp))
+            Text(
+              text = recipe.mealType.label,
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.primary
+            )
+            if (recipe.isCustom) {
+              Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer
+              ) {
+                Text(
+                  text = "Perso",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = MaterialTheme.colorScheme.onSecondaryContainer,
+                  modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                )
+              }
+            }
+          }
           Text(
             text = recipe.title,
             style = MaterialTheme.typography.titleMedium,
@@ -350,17 +587,11 @@ private fun RecipeCard(
           )
         }
         Text(
-          text = "${recipe.glycemicLabel} · ${recipe.proteinG} g prot.",
+          text = "${recipe.proteinG} g prot. · ${recipe.glycemicLabel}",
           style = MaterialTheme.typography.labelMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant
         )
       }
-
-      Text(
-        text = recipe.whySmop,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-      )
     }
   }
 }
@@ -371,6 +602,8 @@ private fun RecipeDetailContent(
   recipe: RecipeItem,
   isFavorite: Boolean,
   onToggleFavorite: () -> Unit,
+  onEdit: () -> Unit,
+  onDelete: () -> Unit,
   onClose: () -> Unit
 ) {
   val verdict = if (recipe.smopScore >= 75) SmopVerdict.TRES_ADAPTE else SmopVerdict.ADAPTE
@@ -395,6 +628,14 @@ private fun RecipeDetailContent(
           style = MaterialTheme.typography.headlineSmall,
           color = MaterialTheme.colorScheme.onSurface
         )
+      }
+      if (recipe.isCustom) {
+        IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
+          Icon(Icons.Outlined.Edit, contentDescription = "Modifier ce plat")
+        }
+        IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
+          Icon(Icons.Outlined.DeleteOutline, contentDescription = "Supprimer ce plat", tint = MaterialTheme.colorScheme.error)
+        }
       }
       IconButton(onClick = onToggleFavorite, modifier = Modifier.size(48.dp)) {
         Icon(
@@ -449,57 +690,269 @@ private fun RecipeDetailContent(
         Text(
           text = recipe.whySmop,
           style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-          text = "Astuce assiette : ${recipe.plateOrderTip}",
-          style = MaterialTheme.typography.bodySmall,
-          fontWeight = FontWeight.Medium,
           color = MaterialTheme.colorScheme.onPrimaryContainer
         )
-      }
-    }
-
-    MelisseCard {
-      Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-          text = "Ingrédients (1 personne)",
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface
-        )
-        recipe.ingredients.forEach { ing ->
+        if (recipe.plateOrderTip.isNotBlank()) {
+          Spacer(Modifier.height(2.dp))
           Text(
-            text = "- $ing",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            text = "Astuce assiette : ${recipe.plateOrderTip}",
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onPrimaryContainer
           )
         }
       }
     }
 
-    MelisseCard {
-      Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-          text = "Préparation",
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface
-        )
-        recipe.steps.forEachIndexed { idx, step ->
-          Row(verticalAlignment = Alignment.Top) {
+    if (recipe.ingredients.isNotEmpty()) {
+      MelisseCard {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          Text(
+            text = "Ingrédients (1 personne)",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface
+          )
+          recipe.ingredients.forEach { ing ->
             Text(
-              text = "${idx + 1}.",
-              style = MaterialTheme.typography.labelLarge,
-              color = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.width(22.dp)
-            )
-            Text(
-              text = step,
+              text = "- $ing",
               style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onSurface,
-              modifier = Modifier.weight(1f)
+              color = MaterialTheme.colorScheme.onSurface
             )
           }
+        }
+      }
+    }
+
+    if (recipe.steps.isNotEmpty()) {
+      MelisseCard {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Text(
+            text = "Préparation",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface
+          )
+          recipe.steps.forEachIndexed { idx, step ->
+            Row(verticalAlignment = Alignment.Top) {
+              Text(
+                text = "${idx + 1}.",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.width(22.dp)
+              )
+              Text(
+                text = step,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun AddEditRecipeSheet(
+  initialRecipe: RecipeItem?,
+  onDismiss: () -> Unit,
+  onSave: (
+    title: String,
+    mealType: MealType,
+    prepMinutes: Int,
+    kcalApprox: Int,
+    proteinG: Int,
+    fiberG: Int,
+    carbsG: Int,
+    glycemicLabel: String,
+    smopScore: Int,
+    tags: List<String>,
+    whySmop: String,
+    plateOrderTip: String,
+    ingredients: List<String>,
+    steps: List<String>
+  ) -> Unit
+) {
+  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+  var title by remember { mutableStateOf(initialRecipe?.title ?: "") }
+  var mealType by remember { mutableStateOf(initialRecipe?.mealType ?: MealType.DEJEUNER) }
+  var minutesText by remember { mutableStateOf((initialRecipe?.prepMinutes ?: 15).toString()) }
+  var proteinText by remember { mutableStateOf((initialRecipe?.proteinG ?: 22).toString()) }
+  var kcalText by remember { mutableStateOf((initialRecipe?.kcalApprox ?: 420).toString()) }
+  var glycemicLabel by remember { mutableStateOf(initialRecipe?.glycemicLabel ?: "IG bas") }
+  var ingredientsText by remember { mutableStateOf(initialRecipe?.ingredients?.joinToString("\n") ?: "") }
+  var stepsText by remember { mutableStateOf(initialRecipe?.steps?.joinToString("\n") ?: "") }
+  var noteText by remember { mutableStateOf(initialRecipe?.whySmop ?: "") }
+
+  val chipColors = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+  )
+
+  ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState = sheetState,
+    containerColor = MaterialTheme.colorScheme.surface
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = 20.dp)
+        .padding(bottom = 28.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+      Text(
+        text = if (initialRecipe == null) "Ajouter mon plat" else "Modifier mon plat",
+        style = MaterialTheme.typography.headlineSmall,
+        color = MaterialTheme.colorScheme.onSurface
+      )
+
+      OutlinedTextField(
+        value = title,
+        onValueChange = { title = it },
+        label = { Text("Nom du plat") },
+        placeholder = { Text("Ex. Bowl saumon avocat et quinoa") },
+        singleLine = true,
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth()
+      )
+
+      Text("Moment du repas", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+      ) {
+        MealType.entries.forEach { type ->
+          FilterChip(
+            selected = mealType == type,
+            onClick = { mealType = type },
+            label = { Text(type.shortLabel) },
+            colors = chipColors
+          )
+        }
+      }
+
+      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+          value = minutesText,
+          onValueChange = { minutesText = it.filter { ch -> ch.isDigit() }.take(3) },
+          label = { Text("Min") },
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+          singleLine = true,
+          shape = RoundedCornerShape(12.dp),
+          modifier = Modifier.weight(1f)
+        )
+        OutlinedTextField(
+          value = proteinText,
+          onValueChange = { proteinText = it.filter { ch -> ch.isDigit() }.take(3) },
+          label = { Text("Prot. (g)") },
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+          singleLine = true,
+          shape = RoundedCornerShape(12.dp),
+          modifier = Modifier.weight(1f)
+        )
+        OutlinedTextField(
+          value = kcalText,
+          onValueChange = { kcalText = it.filter { ch -> ch.isDigit() }.take(4) },
+          label = { Text("Kcal") },
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+          singleLine = true,
+          shape = RoundedCornerShape(12.dp),
+          modifier = Modifier.weight(1f)
+        )
+      }
+
+      Text("Index glycémique estimé", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf("IG très bas", "IG bas", "IG modéré").forEach { label ->
+          FilterChip(
+            selected = glycemicLabel == label,
+            onClick = { glycemicLabel = label },
+            label = { Text(label) },
+            colors = chipColors
+          )
+        }
+      }
+
+      OutlinedTextField(
+        value = ingredientsText,
+        onValueChange = { ingredientsText = it },
+        label = { Text("Ingrédients (un par ligne)") },
+        placeholder = { Text("130 g saumon\n80 g quinoa cuit\n1/2 avocat") },
+        shape = RoundedCornerShape(14.dp),
+        minLines = 3,
+        maxLines = 6,
+        modifier = Modifier.fillMaxWidth()
+      )
+
+      OutlinedTextField(
+        value = stepsText,
+        onValueChange = { stepsText = it },
+        label = { Text("Étapes (une par ligne, optionnel)") },
+        shape = RoundedCornerShape(14.dp),
+        minLines = 2,
+        maxLines = 5,
+        modifier = Modifier.fillMaxWidth()
+      )
+
+      OutlinedTextField(
+        value = noteText,
+        onValueChange = { noteText = it },
+        label = { Text("Note / intérêt SMOP (optionnel)") },
+        shape = RoundedCornerShape(14.dp),
+        maxLines = 3,
+        modifier = Modifier.fillMaxWidth()
+      )
+
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton(
+          onClick = onDismiss,
+          modifier = Modifier
+            .weight(1f)
+            .height(48.dp)
+        ) {
+          Text("Annuler")
+        }
+        Button(
+          onClick = {
+            val mins = minutesText.toIntOrNull() ?: 15
+            val prot = proteinText.toIntOrNull() ?: 20
+            val kcal = kcalText.toIntOrNull() ?: 400
+            val score = when (glycemicLabel) {
+              "IG très bas" -> 92
+              "IG bas" -> 86
+              else -> 72
+            }
+            val ings = ingredientsText.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            val steps = stepsText.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            onSave(
+              title,
+              mealType,
+              mins,
+              kcal,
+              prot,
+              initialRecipe?.fiberG ?: 7,
+              initialRecipe?.carbsG ?: 25,
+              glycemicLabel,
+              score,
+              listOf("Perso"),
+              noteText,
+              initialRecipe?.plateOrderTip ?: "Commencer idéalement par les légumes ou protéines.",
+              ings,
+              steps
+            )
+          },
+          enabled = title.trim().isNotEmpty(),
+          modifier = Modifier
+            .weight(1f)
+            .height(48.dp)
+        ) {
+          Text("Enregistrer")
         }
       }
     }
@@ -510,7 +963,7 @@ private fun pickContextualSuggestion(
   recipes: List<RecipeItem>,
   todayCheckIn: DailyCheckIn?,
   currentHour: Int
-): Pair<RecipeItem, String>? {
+): RecipeItem? {
   if (recipes.isEmpty()) return null
   val targetMeal = when {
     currentHour < 11 -> MealType.PETIT_DEJEUNER
@@ -529,22 +982,11 @@ private fun pickContextualSuggestion(
   val highStressOrFatigue = (todayCheckIn?.stress ?: 0) >= 4 || (todayCheckIn?.energy ?: 5) <= 2
 
   return when {
-    hasCravings -> {
-      val picked = mealCandidates.firstOrNull { it.tags.contains("Anti-fringales") } ?: mealCandidates.first()
-      picked to "Sélectionné pour stabiliser la glycémie suite aux fringales ou coups de barre notés aujourd'hui."
-    }
-    hasInflammationOrPain -> {
-      val picked = mealCandidates.firstOrNull { it.tags.contains("Anti-inflammatoire") || it.tags.contains("Riche en oméga-3") }
-        ?: mealCandidates.first()
-      picked to "Riche en composés anti-inflammatoires adaptés aux symptômes ressentis aujourd'hui."
-    }
-    highStressOrFatigue -> {
-      val picked = mealCandidates.firstOrNull { it.tags.contains("Express") } ?: mealCandidates.first()
-      picked to "Recette rapide et nourrissante pensée pour limiter la fatigue en cuisine aujourd'hui."
-    }
-    else -> {
-      val picked = mealCandidates.maxByOrNull { it.smopScore } ?: mealCandidates.first()
-      picked to "Adapté au moment de la journée pour maintenir une glycémie stable."
-    }
+    hasCravings -> mealCandidates.firstOrNull { it.tags.contains("Anti-fringales") } ?: mealCandidates.first()
+    hasInflammationOrPain -> mealCandidates.firstOrNull {
+      it.tags.contains("Anti-inflammatoire") || it.tags.contains("Riche en oméga-3")
+    } ?: mealCandidates.first()
+    highStressOrFatigue -> mealCandidates.firstOrNull { it.tags.contains("Express") } ?: mealCandidates.first()
+    else -> mealCandidates.maxByOrNull { it.smopScore } ?: mealCandidates.first()
   }
 }

@@ -3,11 +3,11 @@ package com.melisse.smop.domain.model
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class MealType(val label: String) {
-  PETIT_DEJEUNER("Petit-déjeuner"),
-  DEJEUNER("Déjeuner"),
-  COLLATION("Collation"),
-  DINER("Dîner")
+enum class MealType(val label: String, val shortLabel: String) {
+  PETIT_DEJEUNER("Petit-déjeuner", "Petit-déj"),
+  DEJEUNER("Déjeuner", "Déjeuner"),
+  COLLATION("Collation", "Collation"),
+  DINER("Dîner", "Dîner")
 }
 
 @Serializable
@@ -26,5 +26,6 @@ data class RecipeItem(
   val whySmop: String,
   val plateOrderTip: String,
   val ingredients: List<String>,
-  val steps: List<String>
+  val steps: List<String>,
+  val isCustom: Boolean = false
 )

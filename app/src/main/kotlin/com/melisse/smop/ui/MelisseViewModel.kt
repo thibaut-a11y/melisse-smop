@@ -6,16 +6,20 @@ import androidx.lifecycle.viewModelScope
 import com.melisse.smop.data.MelisseRepository
 import com.melisse.smop.domain.logic.CycleAnalyzer
 import com.melisse.smop.domain.logic.SummaryExporter
+import com.melisse.smop.domain.model.AppSettings
+import com.melisse.smop.domain.model.AppThemePalette
 import com.melisse.smop.domain.model.CycleEntry
 import com.melisse.smop.domain.model.CycleSummary
 import com.melisse.smop.domain.model.DailyCheckIn
 import com.melisse.smop.domain.model.FlowIntensity
 import com.melisse.smop.domain.model.FoodItem
+import com.melisse.smop.domain.model.MealType
 import com.melisse.smop.domain.model.OffSearchHit
 import com.melisse.smop.domain.model.RecipeItem
 import com.melisse.smop.domain.model.ScannedProduct
 import com.melisse.smop.domain.model.SymptomCategory
 import com.melisse.smop.domain.model.SymptomDefinition
+import com.melisse.smop.domain.model.ThemeModePreference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +29,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.util.UUID
 
 enum class MelisseTab(val label: String) {
   CYCLE("Cycle"),
@@ -51,9 +56,15 @@ data class OffSearchUiState(
 class MelisseViewModel(application: Application) : AndroidViewModel(application) {
   private val repository = MelisseRepository(application)
 
-  val cycleSummary: StateFlow<CycleSummary> = repository.cycles
-    .map { entries -> CycleAnalyzer.analyze(entries) }
-    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CycleAnalyzer.analyze(emptyList()))
+  val settings: StateFlow<AppSettings> = repository.settings
+
+  val cycleSummary: StateFlow<CycleSummary> = combine(repository.cycles, repository.settings) { entries, prefs ->
+    CycleAnalyzer.analyze(
+      entries = entries,
+      minNormalDays = prefs.minNormalCycleDays,
+      maxNormalDays = prefs.maxNormalCycleDays
+    )
+  }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CycleAnalyzer.analyze(emptyList()))
 
   val checkIns: StateFlow<List<DailyCheckIn>> = repository.checkIns
   val checkInsByDate: StateFlow<Map<LocalDate, DailyCheckIn>> = repository.checkIns
@@ -75,12 +86,30 @@ class MelisseViewModel(application: Application) : AndroidViewModel(application)
   private val _snackbarMessage = MutableStateFlow<String?>(null)
   val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
 
-  val exportText: StateFlow<String> = combine(cycleSummary, checkIns) { summary, logs ->
-    SummaryExporter.buildMedicalSummary(summary, logs)
+  val exportText: StateFlow<String> = combine(cycleSummary, checkIns, settings) { summary, logs, prefs ->
+    SummaryExporter.buildMedicalSummary(
+      cycleSummary = summary,
+      checkIns = logs,
+      minNormalDays = prefs.minNormalCycleDays,
+      maxNormalDays = prefs.maxNormalCycleDays
+    )
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
 
   fun consumeSnackbar() {
     _snackbarMessage.value = null
+  }
+
+  fun updatePalette(palette: AppThemePalette) {
+    repository.updatePalette(palette)
+  }
+
+  fun updateThemeMode(mode: ThemeModePreference) {
+    repository.updateThemeMode(mode)
+  }
+
+  fun updateCycleBounds(minDays: Int, maxDays: Int) {
+    repository.updateCycleBounds(minDays, maxDays)
+    _snackbarMessage.value = "Repères de cycle mis à jour."
   }
 
   fun saveCycle(
@@ -123,6 +152,56 @@ class MelisseViewModel(application: Application) : AndroidViewModel(application)
     viewModelScope.launch {
       repository.addCustomSymptom(name, category)
       _snackbarMessage.value = "Symptôme ajouté."
+    }
+  }
+
+  fun saveCustomRecipe(
+    existingId: String?,
+    title: String,
+    mealType: MealType,
+    prepMinutes: Int,
+    kcalApprox: Int,
+    proteinG: Int,
+    fiberG: Int,
+    carbsG: Int,
+    glycemicLabel: String,
+    smopScore: Int,
+    tags: List<String>,
+    whySmop: String,
+    plateOrderTip: String,
+    ingredients: List<String>,
+    steps: List<String>
+  ) {
+    viewModelScope.launch {
+      val id = existingId ?: "custom_${UUID.randomUUID()}"
+      repository.saveCustomRecipe(
+        RecipeItem(
+          id = id,
+          title = title.trim(),
+          mealType = mealType,
+          prepMinutes = prepMinutes.coerceIn(1, 240),
+          kcalApprox = kcalApprox.coerceIn(50, 2000),
+          proteinG = proteinG.coerceIn(0, 150),
+          fiberG = fiberG.coerceIn(0, 80),
+          carbsG = carbsG.coerceIn(0, 200),
+          glycemicLabel = glycemicLabel.trim().ifBlank { "IG bas" },
+          smopScore = smopScore.coerceIn(0, 100),
+          tags = tags.ifEmpty { listOf("Perso") },
+          whySmop = whySmop.trim().ifBlank { "Plat personnel adapté à vos préférences." },
+          plateOrderTip = plateOrderTip.trim().ifBlank { "Commencer de préférence par des légumes ou protéines." },
+          ingredients = ingredients,
+          steps = steps,
+          isCustom = true
+        )
+      )
+      _snackbarMessage.value = if (existingId == null) "Plat personnel ajouté." else "Plat mis à jour."
+    }
+  }
+
+  fun deleteCustomRecipe(recipeId: String) {
+    viewModelScope.launch {
+      repository.deleteCustomRecipe(recipeId)
+      _snackbarMessage.value = "Plat personnel supprimé."
     }
   }
 

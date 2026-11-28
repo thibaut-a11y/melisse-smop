@@ -7,7 +7,9 @@ import android.database.sqlite.SQLiteOpenHelper
 import com.melisse.smop.domain.model.CycleEntry
 import com.melisse.smop.domain.model.DailyCheckIn
 import com.melisse.smop.domain.model.FlowIntensity
+import com.melisse.smop.domain.model.MealType
 import com.melisse.smop.domain.model.ReasonImpact
+import com.melisse.smop.domain.model.RecipeItem
 import com.melisse.smop.domain.model.ScannedProduct
 import com.melisse.smop.domain.model.ScoreReason
 import com.melisse.smop.domain.model.SmopVerdict
@@ -106,9 +108,39 @@ class MelisseDatabaseHelper(context: Context) : SQLiteOpenHelper(
       )
       """.trimIndent()
     )
+
+    createCustomRecipesTable(db)
   }
 
-  override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+  override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+    if (oldVersion < 2) {
+      createCustomRecipesTable(db)
+    }
+  }
+
+  private fun createCustomRecipesTable(db: SQLiteDatabase) {
+    db.execSQL(
+      """
+      CREATE TABLE IF NOT EXISTS custom_recipes (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        meal_type TEXT NOT NULL,
+        prep_minutes INTEGER NOT NULL,
+        kcal_approx INTEGER NOT NULL,
+        protein_g INTEGER NOT NULL,
+        fiber_g INTEGER NOT NULL,
+        carbs_g INTEGER NOT NULL,
+        glycemic_label TEXT NOT NULL,
+        smop_score INTEGER NOT NULL,
+        tags_json TEXT NOT NULL,
+        why_smop TEXT NOT NULL,
+        plate_order_tip TEXT NOT NULL,
+        ingredients_json TEXT NOT NULL,
+        steps_json TEXT NOT NULL
+      )
+      """.trimIndent()
+    )
+  }
 
   fun getAllCycles(): List<CycleEntry> {
     val result = mutableListOf<CycleEntry>()
@@ -319,12 +351,76 @@ class MelisseDatabaseHelper(context: Context) : SQLiteOpenHelper(
     }
   }
 
+  fun getCustomRecipes(): List<RecipeItem> {
+    val list = mutableListOf<RecipeItem>()
+    readableDatabase.rawQuery(
+      """
+      SELECT id, title, meal_type, prep_minutes, kcal_approx, protein_g, fiber_g, carbs_g,
+             glycemic_label, smop_score, tags_json, why_smop, plate_order_tip, ingredients_json, steps_json
+      FROM custom_recipes ORDER BY rowid DESC
+      """.trimIndent(),
+      null
+    ).use { c ->
+      while (c.moveToNext()) {
+        val mealType = runCatching { MealType.valueOf(c.getString(2)) }.getOrDefault(MealType.DEJEUNER)
+        val tags = runCatching { json.decodeFromString<List<String>>(c.getString(10)) }.getOrDefault(emptyList())
+        val ingredients = runCatching { json.decodeFromString<List<String>>(c.getString(13)) }.getOrDefault(emptyList())
+        val steps = runCatching { json.decodeFromString<List<String>>(c.getString(14)) }.getOrDefault(emptyList())
+        list += RecipeItem(
+          id = c.getString(0),
+          title = c.getString(1),
+          mealType = mealType,
+          prepMinutes = c.getInt(3),
+          kcalApprox = c.getInt(4),
+          proteinG = c.getInt(5),
+          fiberG = c.getInt(6),
+          carbsG = c.getInt(7),
+          glycemicLabel = c.getString(8),
+          smopScore = c.getInt(9),
+          tags = tags,
+          whySmop = c.getString(11),
+          plateOrderTip = c.getString(12),
+          ingredients = ingredients,
+          steps = steps,
+          isCustom = true
+        )
+      }
+    }
+    return list
+  }
+
+  fun upsertCustomRecipe(recipe: RecipeItem) {
+    val values = ContentValues().apply {
+      put("id", recipe.id)
+      put("title", recipe.title)
+      put("meal_type", recipe.mealType.name)
+      put("prep_minutes", recipe.prepMinutes)
+      put("kcal_approx", recipe.kcalApprox)
+      put("protein_g", recipe.proteinG)
+      put("fiber_g", recipe.fiberG)
+      put("carbs_g", recipe.carbsG)
+      put("glycemic_label", recipe.glycemicLabel)
+      put("smop_score", recipe.smopScore)
+      put("tags_json", json.encodeToString(recipe.tags))
+      put("why_smop", recipe.whySmop)
+      put("plate_order_tip", recipe.plateOrderTip)
+      put("ingredients_json", json.encodeToString(recipe.ingredients))
+      put("steps_json", json.encodeToString(recipe.steps))
+    }
+    writableDatabase.insertWithOnConflict("custom_recipes", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+  }
+
+  fun deleteCustomRecipe(recipeId: String) {
+    writableDatabase.delete("custom_recipes", "id = ?", arrayOf(recipeId))
+    writableDatabase.delete("recipe_favorites", "recipe_id = ?", arrayOf(recipeId))
+  }
+
   private fun ContentValues.putNullableDouble(key: String, value: Double?) {
     if (value != null) put(key, value) else putNull(key)
   }
 
   companion object {
     private const val DATABASE_NAME = "melisse_smop.db"
-    private const val DATABASE_VERSION = 1
+    private const val DATABASE_VERSION = 2
   }
 }

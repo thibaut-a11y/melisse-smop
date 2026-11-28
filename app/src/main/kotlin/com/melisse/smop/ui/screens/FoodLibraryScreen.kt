@@ -1,5 +1,10 @@
 package com.melisse.smop.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,17 +31,22 @@ import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -62,19 +72,24 @@ import com.melisse.smop.ui.components.MelisseCard
 import com.melisse.smop.ui.components.MetricTile
 import com.melisse.smop.ui.components.NovaBadge
 import com.melisse.smop.ui.components.NutriScorePill
-import com.melisse.smop.ui.components.SectionHeader
 import com.melisse.smop.ui.components.SmopScoreBadge
 import java.util.Locale
 
 private enum class FoodQuickFilter(val label: String) {
-  TOUS("Tous"),
+  TOUS("Tout"),
   TRES_ADAPTE("Très adaptés (75+)"),
   IG_BAS("IG bas (<= 55)"),
   ANTI_INF("Anti-inflammatoires"),
   A_LIMITER("À limiter")
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private enum class FoodSortOrder(val label: String) {
+  SCORE("Score SMOP"),
+  IG_ASC("IG croissant"),
+  ALPHA("A-Z")
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FoodLibraryScreen(
   foods: List<FoodItem>,
@@ -84,23 +99,26 @@ fun FoodLibraryScreen(
   onSearchOnlineOff: (String) -> Unit,
   onClearOnlineOff: () -> Unit,
   onOpenOnlineHitBarcode: (String) -> Unit,
+  onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier
 ) {
   var query by remember { mutableStateOf("") }
-  var selectedCategory by remember { mutableStateOf("Toutes") }
+  var selectedCategory by remember { mutableStateOf("Tout") }
   var quickFilter by remember { mutableStateOf(FoodQuickFilter.TOUS) }
+  var sortOrder by remember { mutableStateOf(FoodSortOrder.SCORE) }
+  var filtersExpanded by remember { mutableStateOf(false) }
 
   val categories = remember(foods) {
-    listOf("Toutes") + foods.map { it.category }.distinct()
+    listOf("Tout") + foods.map { it.category }.distinct()
   }
 
-  val filteredFoods = remember(foods, query, selectedCategory, quickFilter) {
-    foods.filter { item ->
+  val filteredFoods = remember(foods, query, selectedCategory, quickFilter, sortOrder) {
+    val list = foods.filter { item ->
       val matchQuery = FrenchTextSearch.matches(
         "${item.name} ${item.category} ${item.smopExplanation}",
         query
       )
-      val matchCat = selectedCategory == "Toutes" || item.category == selectedCategory
+      val matchCat = selectedCategory == "Tout" || item.category == selectedCategory
       val matchQuick = when (quickFilter) {
         FoodQuickFilter.TOUS -> true
         FoodQuickFilter.TRES_ADAPTE -> item.smopScore >= 75
@@ -109,80 +127,154 @@ fun FoodLibraryScreen(
         FoodQuickFilter.A_LIMITER -> item.verdict == SmopVerdict.A_LIMITER || item.verdict == SmopVerdict.A_EQUILIBRER
       }
       matchQuery && matchCat && matchQuick
-    }.sortedByDescending { it.smopScore }
+    }
+    when (sortOrder) {
+      FoodSortOrder.SCORE -> list.sortedByDescending { it.smopScore }
+      FoodSortOrder.IG_ASC -> list.sortedWith(compareBy<FoodItem> { it.glycemicIndex }.thenByDescending { it.smopScore })
+      FoodSortOrder.ALPHA -> list.sortedBy { FrenchTextSearch.normalize(it.name) }
+    }
   }
+
+  val hasExtraFilters = quickFilter != FoodQuickFilter.TOUS || sortOrder != FoodSortOrder.SCORE
+  val chipColors = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+  )
 
   LazyColumn(
     modifier = modifier.fillMaxSize(),
-    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp)
   ) {
     item {
-      Column {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+      ) {
         Text(
-          text = "Bibliothèque d'aliments",
+          text = "Aliments",
           style = MaterialTheme.typography.headlineMedium,
-          color = MaterialTheme.colorScheme.onBackground
+          color = MaterialTheme.colorScheme.onBackground,
+          modifier = Modifier.weight(1f)
         )
-        Text(
-          text = "${foods.size} aliments repères notés selon leur IG et l'équilibre SMOP",
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-      }
-    }
-
-    item {
-      OutlinedTextField(
-        value = query,
-        onValueChange = {
-          query = it
-          if (it.isBlank()) onClearOnlineOff()
-        },
-        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-        trailingIcon = {
-          if (query.isNotEmpty()) {
-            IconButton(
-              onClick = {
-                query = ""
-                onClearOnlineOff()
-              },
-              modifier = Modifier.size(48.dp)
-            ) {
-              Icon(Icons.Outlined.Clear, contentDescription = "Effacer la recherche")
-            }
-          }
-        },
-        placeholder = { Text("Rechercher (avoine, lentilles, riz...)") },
-        shape = RoundedCornerShape(14.dp),
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth()
-      )
-    }
-
-    item {
-      val chipColors = FilterChipDefaults.filterChipColors(
-        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-      )
-      LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(FoodQuickFilter.entries) { filter ->
-          FilterChip(
-            selected = quickFilter == filter,
-            onClick = { quickFilter = filter },
-            label = { Text(filter.label) },
-            colors = chipColors,
-            modifier = Modifier.height(44.dp)
-          )
+        IconButton(onClick = onOpenSettings, modifier = Modifier.size(48.dp)) {
+          Icon(Icons.Outlined.Settings, contentDescription = "Paramètres")
         }
       }
     }
 
     item {
-      val chipColors = FilterChipDefaults.filterChipColors(
-        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-      )
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+      ) {
+        OutlinedTextField(
+          value = query,
+          onValueChange = {
+            query = it
+            if (it.isBlank()) onClearOnlineOff()
+          },
+          leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+          trailingIcon = {
+            if (query.isNotEmpty()) {
+              IconButton(
+                onClick = {
+                  query = ""
+                  onClearOnlineOff()
+                },
+                modifier = Modifier.size(48.dp)
+              ) {
+                Icon(Icons.Outlined.Clear, contentDescription = "Effacer")
+              }
+            }
+          },
+          placeholder = { Text("Rechercher un aliment...") },
+          shape = RoundedCornerShape(14.dp),
+          singleLine = true,
+          modifier = Modifier.weight(1f)
+        )
+        FilledTonalIconButton(
+          onClick = { filtersExpanded = !filtersExpanded },
+          colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = if (filtersExpanded || hasExtraFilters) {
+              MaterialTheme.colorScheme.primaryContainer
+            } else {
+              MaterialTheme.colorScheme.surfaceContainerHigh
+            },
+            contentColor = if (filtersExpanded || hasExtraFilters) {
+              MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+              MaterialTheme.colorScheme.onSurface
+            }
+          ),
+          modifier = Modifier.size(52.dp)
+        ) {
+          BadgedBox(
+            badge = {
+              if (hasExtraFilters) {
+                Badge(containerColor = MaterialTheme.colorScheme.primary)
+              }
+            }
+          ) {
+            Icon(Icons.Outlined.Tune, contentDescription = "Filtres et tri")
+          }
+        }
+      }
+    }
+
+    item {
+      AnimatedVisibility(
+        visible = filtersExpanded,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically()
+      ) {
+        MelisseCard(
+          containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+          modifier = Modifier.fillMaxWidth()
+        ) {
+          Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+              text = "Critères SMOP",
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+              verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+              FoodQuickFilter.entries.forEach { filter ->
+                FilterChip(
+                  selected = quickFilter == filter,
+                  onClick = { quickFilter = filter },
+                  label = { Text(filter.label) },
+                  colors = chipColors
+                )
+              }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text(
+              text = "Trier par",
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              FoodSortOrder.entries.forEach { order ->
+                FilterChip(
+                  selected = sortOrder == order,
+                  onClick = { sortOrder = order },
+                  label = { Text(order.label) },
+                  colors = chipColors
+                )
+              }
+            }
+          }
+        }
+      }
+    }
+
+    item {
       LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(categories) { cat ->
           FilterChip(
@@ -210,12 +302,12 @@ fun FoodLibraryScreen(
             ) {
               Column(modifier = Modifier.weight(1f)) {
                 Text(
-                  text = "Produit du commerce absent ci-dessous ?",
+                  text = "Chercher un produit du commerce",
                   style = MaterialTheme.typography.titleSmall,
                   color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                  text = "Interrogez la base Open Food Facts en ligne",
+                  text = "Open Food Facts en ligne",
                   style = MaterialTheme.typography.bodySmall,
                   color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -275,20 +367,22 @@ fun FoodLibraryScreen(
         EmptyStateCard(
           icon = Icons.Outlined.Search,
           title = "Aucun aliment local ne correspond",
-          description = "Essayez un terme plus large, réinitialisez les filtres ou lancez la recherche en ligne Open Food Facts.",
-          actionLabel = "Réinitialiser les filtres",
+          description = "Modifiez la recherche ou réinitialisez les filtres.",
+          actionLabel = "Réinitialiser",
           onAction = {
             query = ""
-            selectedCategory = "Toutes"
+            selectedCategory = "Tout"
             quickFilter = FoodQuickFilter.TOUS
+            sortOrder = FoodSortOrder.SCORE
           }
         )
       }
     } else {
       item {
-        SectionHeader(
-          title = "${filteredFoods.size} aliment(s)",
-          subtitle = "Classés du plus favorable au moins adapté"
+        Text(
+          text = "${filteredFoods.size} aliment(s)",
+          style = MaterialTheme.typography.labelLarge,
+          color = MaterialTheme.colorScheme.onSurfaceVariant
         )
       }
 

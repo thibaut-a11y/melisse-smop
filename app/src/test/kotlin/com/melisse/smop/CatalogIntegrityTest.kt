@@ -29,11 +29,14 @@ class CatalogIntegrityTest {
     val foods = json.decodeFromString<List<FoodItem>>(foodsText)
     val recipes = json.decodeFromString<List<RecipeItem>>(recipesText)
 
-    assertTrue("Expected at least 90 foods, got ${foods.size}", foods.size >= 90)
-    assertTrue("Expected at least 20 recipes, got ${recipes.size}", recipes.size >= 20)
+    assertTrue("Expected at least 250 foods, got ${foods.size}", foods.size >= 250)
+    assertTrue("Expected at least 55 recipes, got ${recipes.size}", recipes.size >= 55)
 
     val foodIds = foods.map { it.id }.toSet()
-    assertEqualsSize(foods.size, foodIds.size)
+    assertTrue("Duplicate food IDs found", foods.size == foodIds.size)
+
+    val recipeIds = recipes.map { it.id }.toSet()
+    assertTrue("Duplicate recipe IDs found", recipes.size == recipeIds.size)
 
     foods.forEach { food ->
       assertTrue(food.smopScore in 0..100)
@@ -47,12 +50,7 @@ class CatalogIntegrityTest {
     assertFalse("Foods JSON must contain no emojis", emojiRegex.containsMatchIn(foodsText))
     assertFalse("Recipes JSON must contain no emojis", emojiRegex.containsMatchIn(recipesText))
 
-    // Accent-insensitive French search check
     assertTrue(FrenchTextSearch.matches("Œuf entier cuit", "oeuf"))
     assertTrue(FrenchTextSearch.matches("Épinards frais ou poêlés", "epinards"))
-  }
-
-  private fun assertEqualsSize(expected: Int, actual: Int) {
-    assertTrue("Duplicate IDs found ($actual unique out of $expected)", expected == actual)
   }
 }

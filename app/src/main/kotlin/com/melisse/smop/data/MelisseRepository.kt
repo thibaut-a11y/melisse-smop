@@ -3,7 +3,10 @@ package com.melisse.smop.data
 import android.content.Context
 import com.melisse.smop.data.local.AssetCatalogLoader
 import com.melisse.smop.data.local.MelisseDatabaseHelper
+import com.melisse.smop.data.local.MelissePreferences
 import com.melisse.smop.data.remote.OpenFoodFactsClient
+import com.melisse.smop.domain.model.AppSettings
+import com.melisse.smop.domain.model.AppThemePalette
 import com.melisse.smop.domain.model.CycleEntry
 import com.melisse.smop.domain.model.DailyCheckIn
 import com.melisse.smop.domain.model.FoodItem
@@ -13,6 +16,7 @@ import com.melisse.smop.domain.model.RecipeItem
 import com.melisse.smop.domain.model.ScannedProduct
 import com.melisse.smop.domain.model.SymptomCategory
 import com.melisse.smop.domain.model.SymptomDefinition
+import com.melisse.smop.domain.model.ThemeModePreference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,8 +29,14 @@ import kotlinx.coroutines.withContext
 class MelisseRepository(context: Context) {
   private val appContext = context.applicationContext
   private val db = MelisseDatabaseHelper(appContext)
+  private val preferences = MelissePreferences(appContext)
   private val offClient = OpenFoodFactsClient()
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+  private var embeddedRecipes: List<RecipeItem> = emptyList()
+
+  private val _settings = MutableStateFlow(preferences.load())
+  val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
   private val _cycles = MutableStateFlow<List<CycleEntry>>(emptyList())
   val cycles: StateFlow<List<CycleEntry>> = _cycles.asStateFlow()
@@ -52,7 +62,7 @@ class MelisseRepository(context: Context) {
   init {
     scope.launch {
       _foods.value = AssetCatalogLoader.loadFoods(appContext)
-      _recipes.value = AssetCatalogLoader.loadRecipes(appContext)
+      embeddedRecipes = AssetCatalogLoader.loadRecipes(appContext)
       reloadUserState()
     }
   }
@@ -64,6 +74,32 @@ class MelisseRepository(context: Context) {
     _favoriteRecipeIds.value = db.getFavoriteRecipeIds()
     val custom = db.getCustomSymptoms()
     _symptomsCatalog.value = (PredefinedSymptoms.all + custom).distinctBy { it.name.lowercase() }
+    refreshRecipesFlow()
+  }
+
+  private fun refreshRecipesFlow() {
+    val customRecipes = db.getCustomRecipes()
+    _recipes.value = customRecipes + embeddedRecipes
+  }
+
+  fun updatePalette(palette: AppThemePalette) {
+    val updated = _settings.value.copy(palette = palette)
+    _settings.value = updated
+    preferences.save(updated)
+  }
+
+  fun updateThemeMode(mode: ThemeModePreference) {
+    val updated = _settings.value.copy(themeMode = mode)
+    _settings.value = updated
+    preferences.save(updated)
+  }
+
+  fun updateCycleBounds(minDays: Int, maxDays: Int) {
+    val safeMin = minDays.coerceIn(14, 28)
+    val safeMax = maxDays.coerceIn(safeMin + 3, 60)
+    val updated = _settings.value.copy(minNormalCycleDays = safeMin, maxNormalCycleDays = safeMax)
+    _settings.value = updated
+    preferences.save(updated)
   }
 
   suspend fun saveCycle(entry: CycleEntry) = withContext(Dispatchers.IO) {
@@ -94,6 +130,17 @@ class MelisseRepository(context: Context) {
     val currentlyFav = _favoriteRecipeIds.value.contains(recipeId)
     db.setRecipeFavorite(recipeId, !currentlyFav)
     _favoriteRecipeIds.value = db.getFavoriteRecipeIds()
+  }
+
+  suspend fun saveCustomRecipe(recipe: RecipeItem) = withContext(Dispatchers.IO) {
+    db.upsertCustomRecipe(recipe.copy(isCustom = true))
+    refreshRecipesFlow()
+  }
+
+  suspend fun deleteCustomRecipe(recipeId: String) = withContext(Dispatchers.IO) {
+    db.deleteCustomRecipe(recipeId)
+    _favoriteRecipeIds.value = db.getFavoriteRecipeIds()
+    refreshRecipesFlow()
   }
 
   suspend fun fetchAndStoreBarcode(barcode: String): Result<ScannedProduct?> {

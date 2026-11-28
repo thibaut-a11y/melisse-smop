@@ -7,8 +7,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.melisse.smop.ui.MelisseApp
+import com.melisse.smop.ui.MelisseViewModel
 import com.melisse.smop.ui.theme.MelisseTheme
 
 class MainActivity : ComponentActivity() {
@@ -16,12 +20,17 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
     setContent {
-      MelisseTheme {
+      val viewModel: MelisseViewModel = viewModel()
+      val settings by viewModel.settings.collectAsStateWithLifecycle()
+      MelisseTheme(
+        palette = settings.palette,
+        themeMode = settings.themeMode
+      ) {
         Surface(
           modifier = Modifier.fillMaxSize(),
           color = MaterialTheme.colorScheme.background
         ) {
-          MelisseApp()
+          MelisseApp(viewModel = viewModel)
         }
       }
     }

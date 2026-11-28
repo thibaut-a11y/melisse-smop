@@ -1,5 +1,8 @@
 package com.melisse.smop.ui.screens
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -28,12 +31,14 @@ import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,12 +66,12 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.melisse.smop.domain.logic.CycleAnalyzer
 import com.melisse.smop.domain.model.ComputedCycle
 import com.melisse.smop.domain.model.CycleEntry
 import com.melisse.smop.domain.model.CycleStatus
 import com.melisse.smop.domain.model.CycleSummary
 import com.melisse.smop.domain.model.FlowIntensity
+import com.melisse.smop.ui.components.CycleDialCanvas
 import com.melisse.smop.ui.components.EmptyStateCard
 import com.melisse.smop.ui.components.MelisseCard
 import com.melisse.smop.ui.components.MetricTile
@@ -75,6 +80,7 @@ import com.melisse.smop.ui.theme.LocalSmopColors
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -86,9 +92,12 @@ private val frMonthYear = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRANCE
 fun CycleScreen(
   summary: CycleSummary,
   journalDates: Set<LocalDate>,
+  minNormalDays: Int,
+  maxNormalDays: Int,
   onSaveCycle: (Long, LocalDate, LocalDate?, FlowIntensity, String) -> Unit,
   onDeleteCycle: (Long) -> Unit,
   onExportSummary: () -> Unit,
+  onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
   today: LocalDate = LocalDate.now()
 ) {
@@ -105,7 +114,7 @@ fun CycleScreen(
 
   LazyColumn(
     modifier = modifier.fillMaxSize(),
-    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp)
   ) {
     item {
@@ -114,29 +123,23 @@ fun CycleScreen(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
       ) {
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            text = "Suivi du cycle",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground
-          )
-          Text(
-            text = "Observation adaptée aux cycles irréguliers",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-          )
-        }
-        OutlinedButton(
-          onClick = onExportSummary,
-          modifier = Modifier.height(48.dp)
-        ) {
+        Text(
+          text = "Suivi du cycle",
+          style = MaterialTheme.typography.headlineMedium,
+          color = MaterialTheme.colorScheme.onBackground,
+          modifier = Modifier.weight(1f)
+        )
+        IconButton(onClick = onExportSummary, modifier = Modifier.size(48.dp)) {
           Icon(
             imageVector = Icons.Outlined.Share,
-            contentDescription = "Exporter le récapitulatif",
-            modifier = Modifier.size(18.dp)
+            contentDescription = "Partager le récapitulatif"
           )
-          Spacer(Modifier.width(6.dp))
-          Text("Exporter")
+        }
+        IconButton(onClick = onOpenSettings, modifier = Modifier.size(48.dp)) {
+          Icon(
+            imageVector = Icons.Outlined.Settings,
+            contentDescription = "Paramètres"
+          )
         }
       }
     }
@@ -145,8 +148,8 @@ fun CycleScreen(
       if (summary.computedCycles.isEmpty()) {
         EmptyStateCard(
           icon = Icons.Outlined.CalendarMonth,
-          title = "Commencer votre historique de cycles",
-          description = "Enregistrez la date de début de vos dernières règles. Mélisse calculera la durée de chaque cycle et vous signalera s'il est plus court (< 21 j) ou plus long (> 35 j).",
+          title = "Commencer votre suivi",
+          description = "Enregistrez la date de début de vos dernières règles pour suivre la durée de vos cycles.",
           actionLabel = "Enregistrer mes règles",
           onAction = {
             editingEntry = null
@@ -155,8 +158,11 @@ fun CycleScreen(
           }
         )
       } else {
-        CurrentCycleOverviewCard(
+        CycleDialOverviewCard(
           summary = summary,
+          minNormalDays = minNormalDays,
+          maxNormalDays = maxNormalDays,
+          today = today,
           onLogNew = {
             editingEntry = null
             prefillStartDate = today
@@ -168,7 +174,11 @@ fun CycleScreen(
 
     if (summary.computedCycles.any { it.lengthDays != null }) {
       item {
-        CycleLengthComparisonCard(cycles = summary.computedCycles)
+        CycleLengthComparisonCard(
+          cycles = summary.computedCycles,
+          minNormalDays = minNormalDays,
+          maxNormalDays = maxNormalDays
+        )
       }
     }
 
@@ -201,7 +211,7 @@ fun CycleScreen(
       item {
         SectionHeader(
           title = "Historique des cycles",
-          subtitle = "Repère clinique habituel : 21 à 35 jours"
+          subtitle = "Repère configuré : $minNormalDays à $maxNormalDays jours"
         )
       }
 
@@ -220,15 +230,6 @@ fun CycleScreen(
           onDelete = { cyclePendingDelete = computed.entry }
         )
       }
-    }
-
-    item {
-      Text(
-        text = "Outil personnel d'observation : avec un SMOP, des cycles irréguliers ou longs sont fréquents. Cette application ne constitue ni un diagnostic médical ni un moyen de contraception.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
-      )
     }
   }
 
@@ -249,7 +250,7 @@ fun CycleScreen(
     AlertDialog(
       onDismissRequest = { cyclePendingDelete = null },
       title = { Text("Supprimer ce cycle ?") },
-      text = { Text("Le cycle débuté le ${entry.startDate.format(frShortDate)} sera retiré de votre historique local.") },
+      text = { Text("Le cycle débuté le ${entry.startDate.format(frShortDate)} sera retiré de votre historique.") },
       confirmButton = {
         TextButton(
           onClick = {
@@ -270,76 +271,44 @@ fun CycleScreen(
 }
 
 @Composable
-private fun CurrentCycleOverviewCard(
+private fun CycleDialOverviewCard(
   summary: CycleSummary,
+  minNormalDays: Int,
+  maxNormalDays: Int,
+  today: LocalDate,
   onLogNew: () -> Unit
 ) {
   val smop = LocalSmopColors.current
-  val currentStatus = summary.currentStatus ?: CycleStatus.EN_COURS
-  val statusBg = when (currentStatus) {
-    CycleStatus.TROP_COURT -> smop.moderateContainer
-    CycleStatus.TROP_LONG -> MaterialTheme.colorScheme.secondaryContainer
-    CycleStatus.NORMAL -> smop.excellentContainer
-    CycleStatus.EN_COURS -> MaterialTheme.colorScheme.secondaryContainer
-  }
-  val statusFg = when (currentStatus) {
-    CycleStatus.TROP_COURT -> smop.onModerateContainer
-    CycleStatus.TROP_LONG -> MaterialTheme.colorScheme.onSecondaryContainer
-    CycleStatus.NORMAL -> smop.onExcellentContainer
-    CycleStatus.EN_COURS -> MaterialTheme.colorScheme.onSecondaryContainer
-  }
+  val latestEntry = summary.computedCycles.firstOrNull()?.entry
+  val periodDays = latestEntry?.let { entry ->
+    val end = entry.endDate ?: minOf(today, entry.startDate.plusDays(4))
+    (ChronoUnit.DAYS.between(entry.startDate, end).toInt() + 1).coerceIn(1, 10)
+  } ?: 4
 
   MelisseCard(modifier = Modifier.fillMaxWidth()) {
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(16.dp),
+      horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+      CycleDialCanvas(
+        currentDay = summary.currentCycleDay ?: 1,
+        periodDays = periodDays,
+        minNormalDays = minNormalDays,
+        maxNormalDays = maxNormalDays,
+        status = summary.currentStatus ?: CycleStatus.EN_COURS
+      )
+
+      Spacer(Modifier.height(10.dp))
+
       Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically
       ) {
-        Column {
-          Text(
-            text = "Cycle actuel",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-          )
-          Spacer(Modifier.height(2.dp))
-          Text(
-            text = "Jour ${summary.currentCycleDay ?: 1}",
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onSurface
-          )
-        }
-        Surface(
-          shape = RoundedCornerShape(999.dp),
-          color = statusBg
-        ) {
-          Text(
-            text = if (currentStatus == CycleStatus.TROP_LONG) "Cycle long (> 35 j)" else "En cours",
-            style = MaterialTheme.typography.labelMedium,
-            color = statusFg,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-          )
-        }
+        CalendarLegendDot(MaterialTheme.colorScheme.secondary, "Règles")
+        CalendarLegendDot(smop.excellentContainer, "Plage $minNormalDays-$maxNormalDays j")
       }
-
-      Spacer(Modifier.height(12.dp))
-
-      val diagnosticMessage = when {
-        currentStatus == CycleStatus.TROP_LONG ->
-          "Votre cycle en cours dépasse 35 jours (fréquent avec un SMOP). Continuez à noter vos symptômes pour votre suivi."
-        summary.isIrregular ->
-          "Vos derniers cycles montrent des écarts de durée notables ou hors plage 21-35 jours. Mélisse évite donc les prédictions rigides."
-        summary.averageLength != null ->
-          "Vos cycles enregistrés restent globalement dans la plage habituelle de 21 à 35 jours."
-        else ->
-          "Enregistrez au moins un autre début de règles pour calculer la durée de votre premier cycle complet."
-      }
-
-      Text(
-        text = diagnosticMessage,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-      )
 
       Spacer(Modifier.height(14.dp))
 
@@ -388,15 +357,19 @@ private fun CurrentCycleOverviewCard(
 }
 
 @Composable
-private fun CycleLengthComparisonCard(cycles: List<ComputedCycle>) {
+private fun CycleLengthComparisonCard(
+  cycles: List<ComputedCycle>,
+  minNormalDays: Int,
+  maxNormalDays: Int
+) {
   val completed = remember(cycles) {
     cycles.filter { it.lengthDays != null }.take(8).reversed()
   }
   if (completed.isEmpty()) return
 
   val smop = LocalSmopColors.current
-  val maxChartDays = remember(completed) {
-    maxOf(45, (completed.maxOfOrNull { it.lengthDays ?: 35 } ?: 35) + 5)
+  val maxChartDays = remember(completed, maxNormalDays) {
+    maxOf(maxNormalDays + 10, (completed.maxOfOrNull { it.lengthDays ?: maxNormalDays } ?: maxNormalDays) + 5)
   }
   val bandFill = smop.excellentContainer.copy(alpha = 0.55f)
   val guideColor = MaterialTheme.colorScheme.outline
@@ -409,12 +382,6 @@ private fun CycleLengthComparisonCard(cycles: List<ComputedCycle>) {
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurface
       )
-      Spacer(Modifier.height(2.dp))
-      Text(
-        text = "Zone verte : plage habituelle 21 à 35 jours",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-      )
       Spacer(Modifier.height(10.dp))
 
       Row(
@@ -426,19 +393,19 @@ private fun CycleLengthComparisonCard(cycles: List<ComputedCycle>) {
         Spacer(Modifier.width(46.dp))
         Box(modifier = Modifier.weight(1f)) {
           Row(modifier = Modifier.fillMaxWidth()) {
-            Spacer(Modifier.weight(CycleAnalyzer.MIN_NORMAL_DAYS.toFloat()))
+            Spacer(Modifier.weight(minNormalDays.toFloat()))
             Text(
-              text = "21 j",
+              text = "$minNormalDays j",
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(Modifier.weight((CycleAnalyzer.MAX_NORMAL_DAYS - CycleAnalyzer.MIN_NORMAL_DAYS).toFloat()))
+            Spacer(Modifier.weight((maxNormalDays - minNormalDays).coerceAtLeast(1).toFloat()))
             Text(
-              text = "35 j",
+              text = "$maxNormalDays j",
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(Modifier.weight((maxChartDays - CycleAnalyzer.MAX_NORMAL_DAYS).coerceAtLeast(1).toFloat()))
+            Spacer(Modifier.weight((maxChartDays - maxNormalDays).coerceAtLeast(1).toFloat()))
           }
         }
         Spacer(Modifier.width(92.dp))
@@ -446,6 +413,11 @@ private fun CycleLengthComparisonCard(cycles: List<ComputedCycle>) {
 
       completed.forEach { cycle ->
         val days = cycle.lengthDays ?: return@forEach
+        val animatedFraction by animateFloatAsState(
+          targetValue = days.toFloat() / maxChartDays.toFloat(),
+          animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+          label = "cycleBar_${cycle.entry.id}"
+        )
         val barColor = when (cycle.status) {
           CycleStatus.TROP_COURT -> smop.cycleShort
           CycleStatus.NORMAL -> smop.cycleNormal
@@ -477,8 +449,8 @@ private fun CycleLengthComparisonCard(cycles: List<ComputedCycle>) {
               .height(22.dp)
           ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-              val x21 = size.width * (CycleAnalyzer.MIN_NORMAL_DAYS.toFloat() / maxChartDays)
-              val x35 = size.width * (CycleAnalyzer.MAX_NORMAL_DAYS.toFloat() / maxChartDays)
+              val xMin = size.width * (minNormalDays.toFloat() / maxChartDays)
+              val xMax = size.width * (maxNormalDays.toFloat() / maxChartDays)
               val barTop = 3.dp.toPx()
               val barHeight = size.height - 6.dp.toPx()
 
@@ -490,10 +462,10 @@ private fun CycleLengthComparisonCard(cycles: List<ComputedCycle>) {
               )
               drawRect(
                 color = bandFill,
-                topLeft = Offset(x21, 0f),
-                size = Size(x35 - x21, size.height)
+                topLeft = Offset(xMin, 0f),
+                size = Size(xMax - xMin, size.height)
               )
-              val fillWidth = (size.width * (days.toFloat() / maxChartDays)).coerceAtLeast(8.dp.toPx())
+              val fillWidth = (size.width * animatedFraction).coerceAtLeast(8.dp.toPx())
               drawRoundRect(
                 color = barColor,
                 topLeft = Offset(0f, barTop),
@@ -501,8 +473,8 @@ private fun CycleLengthComparisonCard(cycles: List<ComputedCycle>) {
                 cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
               )
               val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
-              drawLine(guideColor, Offset(x21, 0f), Offset(x21, size.height), strokeWidth = 1.dp.toPx(), pathEffect = dash)
-              drawLine(guideColor, Offset(x35, 0f), Offset(x35, size.height), strokeWidth = 1.dp.toPx(), pathEffect = dash)
+              drawLine(guideColor, Offset(xMin, 0f), Offset(xMin, size.height), strokeWidth = 1.dp.toPx(), pathEffect = dash)
+              drawLine(guideColor, Offset(xMax, 0f), Offset(xMax, size.height), strokeWidth = 1.dp.toPx(), pathEffect = dash)
             }
           }
           Spacer(Modifier.width(8.dp))
@@ -532,7 +504,7 @@ private fun CycleMonthCalendarCard(
 ) {
   val firstDay = month.atDay(1)
   val daysInMonth = month.lengthOfMonth()
-  val leadingEmpty = (firstDay.dayOfWeek.value - 1) // Monday = 0
+  val leadingEmpty = (firstDay.dayOfWeek.value - 1)
   val monthTitle = month.atDay(1).format(frMonthYear).replaceFirstChar {
     if (it.isLowerCase()) it.titlecase(Locale.FRANCE) else it.toString()
   }
@@ -595,7 +567,7 @@ private fun CycleMonthCalendarCard(
                   .background(
                     when {
                       isPeriod -> MaterialTheme.colorScheme.secondaryContainer
-                      isToday -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                      isToday -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                       else -> Color.Transparent
                     }
                   )
@@ -642,12 +614,7 @@ private fun CycleMonthCalendarCard(
         verticalAlignment = Alignment.CenterVertically
       ) {
         CalendarLegendDot(MaterialTheme.colorScheme.secondaryContainer, "Règles")
-        CalendarLegendDot(MaterialTheme.colorScheme.tertiary, "Journal rempli")
-        Text(
-          text = "Appuyez sur une date pour ajouter",
-          style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        CalendarLegendDot(MaterialTheme.colorScheme.tertiary, "Journal saisi")
       }
     }
   }
@@ -688,7 +655,7 @@ private fun CycleHistoryRow(
     CycleStatus.EN_COURS -> MaterialTheme.colorScheme.tertiary
   }
   val periodDurationText = entry.endDate?.let { end ->
-    val d = (java.time.temporal.ChronoUnit.DAYS.between(entry.startDate, end).toInt() + 1).coerceAtLeast(1)
+    val d = (ChronoUnit.DAYS.between(entry.startDate, end).toInt() + 1).coerceAtLeast(1)
     "$d j de règles"
   } ?: "Fin non précisée"
 
@@ -721,7 +688,7 @@ private fun CycleHistoryRow(
         }
         Spacer(Modifier.height(6.dp))
         val lengthStr = computed.lengthDays?.let { "$it jours · ${computed.status.label}" }
-          ?: "Cycle en cours (J${(java.time.temporal.ChronoUnit.DAYS.between(entry.startDate, today).toInt() + 1).coerceAtLeast(1)})"
+          ?: "Cycle en cours (J${(ChronoUnit.DAYS.between(entry.startDate, today).toInt() + 1).coerceAtLeast(1)})"
         Text(
           text = lengthStr,
           style = MaterialTheme.typography.labelMedium,
@@ -757,6 +724,10 @@ private fun LogCycleSheet(
   var endDate by remember { mutableStateOf(initialEntry?.endDate ?: defaultStartDate.plusDays(4)) }
   var flow by remember { mutableStateOf(initialEntry?.flow ?: FlowIntensity.MODERE) }
   var note by remember { mutableStateOf(initialEntry?.note ?: "") }
+  val chipColors = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+  )
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -799,7 +770,8 @@ private fun LogCycleSheet(
         FilterChip(
           selected = hasEndDate,
           onClick = { hasEndDate = !hasEndDate },
-          label = { Text(if (hasEndDate) "Oui" else "Plus tard") }
+          label = { Text(if (hasEndDate) "Oui" else "Plus tard") },
+          colors = chipColors
         )
       }
 
@@ -828,6 +800,7 @@ private fun LogCycleSheet(
               selected = flow == option,
               onClick = { flow = option },
               label = { Text(option.label) },
+              colors = chipColors,
               modifier = Modifier.weight(1f)
             )
           }

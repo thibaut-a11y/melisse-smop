@@ -62,4 +62,19 @@ class CycleAnalyzerTest {
     assertEquals(CycleStatus.TROP_LONG, summary.currentStatus)
     assertTrue(summary.isIrregular)
   }
+
+  @Test
+  fun `respects custom cycle thresholds from settings`() {
+    val today = LocalDate.of(2026, 11, 28)
+    val entries = listOf(
+      CycleEntry(1L, LocalDate.of(2026, 9, 1)),
+      CycleEntry(2L, LocalDate.of(2026, 10, 9)) // 38 days
+    )
+
+    val defaultSummary = CycleAnalyzer.analyze(entries, today, minNormalDays = 21, maxNormalDays = 35)
+    assertEquals(CycleStatus.TROP_LONG, defaultSummary.computedCycles[1].status)
+
+    val customSummary = CycleAnalyzer.analyze(entries, today, minNormalDays = 21, maxNormalDays = 40)
+    assertEquals(CycleStatus.NORMAL, customSummary.computedCycles[1].status)
+  }
 }

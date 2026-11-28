@@ -2,6 +2,11 @@ package com.melisse.smop.ui
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -38,20 +44,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.melisse.smop.domain.model.FoodItem
 import com.melisse.smop.ui.screens.CycleScreen
 import com.melisse.smop.ui.screens.FoodLibraryScreen
 import com.melisse.smop.ui.screens.JournalScreen
 import com.melisse.smop.ui.screens.MealsScreen
 import com.melisse.smop.ui.screens.ScannerScreen
+import com.melisse.smop.ui.screens.SettingsScreen
 import java.time.LocalDate
 
 @Composable
 fun MelisseApp(
-  viewModel: MelisseViewModel = viewModel()
+  viewModel: MelisseViewModel
 ) {
   val context = LocalContext.current
+  val settings by viewModel.settings.collectAsStateWithLifecycle()
   val cycleSummary by viewModel.cycleSummary.collectAsStateWithLifecycle()
   val checkInsByDate by viewModel.checkInsByDate.collectAsStateWithLifecycle()
   val symptomsCatalog by viewModel.symptomsCatalog.collectAsStateWithLifecycle()
@@ -64,7 +71,8 @@ fun MelisseApp(
   val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
   val exportText by viewModel.exportText.collectAsStateWithLifecycle()
 
-  var currentTab by remember { mutableStateOf(MelisseTab.CYCLE) }
+  var currentTab by rememberSaveable { mutableStateOf(MelisseTab.CYCLE) }
+  var showSettings by rememberSaveable { mutableStateOf(false) }
   var selectedFood by remember { mutableStateOf<FoodItem?>(null) }
 
   val snackbarHostState = remember { SnackbarHostState() }
@@ -77,8 +85,9 @@ fun MelisseApp(
     }
   }
 
-  BackHandler(enabled = selectedFood != null || scannerState.activeProduct != null || currentTab != MelisseTab.CYCLE) {
+  BackHandler(enabled = showSettings || selectedFood != null || scannerState.activeProduct != null || currentTab != MelisseTab.CYCLE) {
     when {
+      showSettings -> showSettings = false
       scannerState.activeProduct != null -> viewModel.closeScannedProduct()
       selectedFood != null -> selectedFood = null
       currentTab != MelisseTab.CYCLE -> currentTab = MelisseTab.CYCLE
@@ -102,7 +111,7 @@ fun MelisseApp(
       snackbarHost = { SnackbarHost(snackbarHostState) },
       containerColor = MaterialTheme.colorScheme.background,
       bottomBar = {
-        if (!useNavigationRail) {
+        if (!useNavigationRail && !showSettings) {
           NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
             val navColors = NavigationBarItemDefaults.colors(
               selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -138,7 +147,7 @@ fun MelisseApp(
           .fillMaxSize()
           .padding(innerPadding)
       ) {
-        if (useNavigationRail) {
+        if (useNavigationRail && !showSettings) {
           val railColors = NavigationRailItemDefaults.colors(
             selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
             selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -157,63 +166,92 @@ fun MelisseApp(
           }
         }
 
-        when (currentTab) {
-          MelisseTab.CYCLE -> CycleScreen(
-            summary = cycleSummary,
-            journalDates = checkInsByDate.keys,
-            onSaveCycle = { id, start, end, flow, note ->
-              viewModel.saveCycle(id, start, end, flow, note)
+        if (showSettings) {
+          SettingsScreen(
+            settings = settings,
+            cyclesCount = cycleSummary.computedCycles.size,
+            checkInsCount = checkInsByDate.size,
+            scansCount = scanHistory.size,
+            customRecipesCount = recipes.count { it.isCustom },
+            onSelectPalette = viewModel::updatePalette,
+            onSelectThemeMode = viewModel::updateThemeMode,
+            onUpdateCycleBounds = viewModel::updateCycleBounds,
+            onShareMedicalSummary = shareSummary,
+            onBack = { showSettings = false },
+            modifier = Modifier.weight(1f)
+          )
+        } else {
+          AnimatedContent(
+            targetState = currentTab,
+            transitionSpec = {
+              fadeIn(tween(180)) togetherWith fadeOut(tween(140))
             },
-            onDeleteCycle = viewModel::deleteCycle,
-            onExportSummary = shareSummary,
+            label = "tabTransition",
             modifier = Modifier.weight(1f)
-          )
+          ) { activeTab ->
+            when (activeTab) {
+              MelisseTab.CYCLE -> CycleScreen(
+                summary = cycleSummary,
+                journalDates = checkInsByDate.keys,
+                minNormalDays = settings.minNormalCycleDays,
+                maxNormalDays = settings.maxNormalCycleDays,
+                onSaveCycle = { id, start, end, flow, note ->
+                  viewModel.saveCycle(id, start, end, flow, note)
+                },
+                onDeleteCycle = viewModel::deleteCycle,
+                onExportSummary = shareSummary,
+                onOpenSettings = { showSettings = true }
+              )
 
-          MelisseTab.JOURNAL -> JournalScreen(
-            checkInsByDate = checkInsByDate,
-            symptomsCatalog = symptomsCatalog,
-            onSaveCheckIn = viewModel::saveCheckIn,
-            onAddCustomSymptom = viewModel::addCustomSymptom,
-            modifier = Modifier.weight(1f)
-          )
+              MelisseTab.JOURNAL -> JournalScreen(
+                checkInsByDate = checkInsByDate,
+                symptomsCatalog = symptomsCatalog,
+                onSaveCheckIn = viewModel::saveCheckIn,
+                onAddCustomSymptom = viewModel::addCustomSymptom,
+                onOpenSettings = { showSettings = true }
+              )
 
-          MelisseTab.SCANNER -> ScannerScreen(
-            scannerState = scannerState,
-            scanHistory = scanHistory,
-            foodsCatalog = foods,
-            onManualBarcodeChange = viewModel::updateManualBarcode,
-            onBarcodeLookup = viewModel::scanBarcode,
-            onOpenHistoryProduct = viewModel::openScannedProduct,
-            onDeleteHistoryProduct = viewModel::deleteScannedProduct,
-            onDismissProduct = viewModel::closeScannedProduct,
-            onSelectAlternativeFood = { food ->
-              selectedFood = food
-              currentTab = MelisseTab.ALIMENTS
-            },
-            modifier = Modifier.weight(1f)
-          )
+              MelisseTab.SCANNER -> ScannerScreen(
+                scannerState = scannerState,
+                scanHistory = scanHistory,
+                foodsCatalog = foods,
+                onManualBarcodeChange = viewModel::updateManualBarcode,
+                onBarcodeLookup = viewModel::scanBarcode,
+                onOpenHistoryProduct = viewModel::openScannedProduct,
+                onDeleteHistoryProduct = viewModel::deleteScannedProduct,
+                onDismissProduct = viewModel::closeScannedProduct,
+                onSelectAlternativeFood = { food ->
+                  selectedFood = food
+                  currentTab = MelisseTab.ALIMENTS
+                },
+                onOpenSettings = { showSettings = true }
+              )
 
-          MelisseTab.ALIMENTS -> FoodLibraryScreen(
-            foods = foods,
-            offSearchState = offSearchState,
-            selectedFood = selectedFood,
-            onSelectFood = { selectedFood = it },
-            onSearchOnlineOff = viewModel::searchOnlineOpenFoodFacts,
-            onClearOnlineOff = viewModel::clearOnlineSearch,
-            onOpenOnlineHitBarcode = { barcode ->
-              currentTab = MelisseTab.SCANNER
-              viewModel.scanBarcode(barcode)
-            },
-            modifier = Modifier.weight(1f)
-          )
+              MelisseTab.ALIMENTS -> FoodLibraryScreen(
+                foods = foods,
+                offSearchState = offSearchState,
+                selectedFood = selectedFood,
+                onSelectFood = { selectedFood = it },
+                onSearchOnlineOff = viewModel::searchOnlineOpenFoodFacts,
+                onClearOnlineOff = viewModel::clearOnlineSearch,
+                onOpenOnlineHitBarcode = { barcode ->
+                  currentTab = MelisseTab.SCANNER
+                  viewModel.scanBarcode(barcode)
+                },
+                onOpenSettings = { showSettings = true }
+              )
 
-          MelisseTab.PLATS -> MealsScreen(
-            recipes = recipes,
-            favoriteIds = favoriteRecipeIds,
-            todayCheckIn = checkInsByDate[LocalDate.now()],
-            onToggleFavorite = viewModel::toggleRecipeFavorite,
-            modifier = Modifier.weight(1f)
-          )
+              MelisseTab.PLATS -> MealsScreen(
+                recipes = recipes,
+                favoriteIds = favoriteRecipeIds,
+                todayCheckIn = checkInsByDate[LocalDate.now()],
+                onToggleFavorite = viewModel::toggleRecipeFavorite,
+                onSaveCustomRecipe = viewModel::saveCustomRecipe,
+                onDeleteCustomRecipe = viewModel::deleteCustomRecipe,
+                onOpenSettings = { showSettings = true }
+              )
+            }
+          }
         }
       }
     }

@@ -10,6 +10,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.melisse.smop.domain.logic.CycleAnalyzer
 import com.melisse.smop.domain.logic.RawProductInput
 import com.melisse.smop.domain.logic.SmopNutritionScorer
+import com.melisse.smop.domain.model.AppSettings
+import com.melisse.smop.domain.model.AppThemePalette
 import com.melisse.smop.domain.model.CycleEntry
 import com.melisse.smop.domain.model.DailyCheckIn
 import com.melisse.smop.domain.model.FlowIntensity
@@ -18,6 +20,7 @@ import com.melisse.smop.domain.model.MealType
 import com.melisse.smop.domain.model.PredefinedSymptoms
 import com.melisse.smop.domain.model.RecipeItem
 import com.melisse.smop.domain.model.SmopVerdict
+import com.melisse.smop.domain.model.ThemeModePreference
 import com.melisse.smop.ui.OffSearchUiState
 import com.melisse.smop.ui.ScannerUiState
 import com.melisse.smop.ui.screens.CycleScreen
@@ -26,6 +29,8 @@ import com.melisse.smop.ui.screens.JournalScreen
 import com.melisse.smop.ui.screens.JournalViewMode
 import com.melisse.smop.ui.screens.MealsScreen
 import com.melisse.smop.ui.screens.ProductAnalysisContent
+import com.melisse.smop.ui.screens.ScannerScreen
+import com.melisse.smop.ui.screens.SettingsScreen
 import com.melisse.smop.ui.theme.MelisseTheme
 import java.time.LocalDate
 
@@ -65,6 +70,15 @@ private val sampleCheckIns = listOf(
     sleep = 4,
     symptoms = emptyMap(),
     note = ""
+  ),
+  DailyCheckIn(
+    date = sampleToday.minusDays(4),
+    stress = 2,
+    mood = 5,
+    energy = 4,
+    sleep = 5,
+    symptoms = emptyMap(),
+    note = "Bonne récupération"
   )
 ).associateBy { it.date }
 
@@ -91,7 +105,7 @@ private val sampleFoods = listOf(
   FoodItem(
     id = "flocons_avoine",
     name = "Flocons d'avoine complets",
-    category = "Féculents & Céréales",
+    category = "Féculents",
     servingLabel = "40 g secs",
     kcal = 370.0,
     carbs = 58.7,
@@ -110,7 +124,7 @@ private val sampleFoods = listOf(
   FoodItem(
     id = "pain_mie_blanc",
     name = "Pain de mie blanc industriel",
-    category = "Féculents & Céréales",
+    category = "Féculents",
     servingLabel = "50 g (2 tranches)",
     kcal = 268.0,
     carbs = 49.0,
@@ -163,20 +177,61 @@ private val sampleRecipes = listOf(
     plateOrderTip = "Assaisonner à l'huile de colza et vinaigre de cidre.",
     ingredients = listOf("150 g lentilles vertes cuites", "120 g maquereau", "1 poireau"),
     steps = listOf("Tiédir lentilles et poireaux.", "Ajouter le maquereau.")
+  ),
+  RecipeItem(
+    id = "custom_1",
+    title = "Bowl saumon avocat et quinoa",
+    mealType = MealType.DINER,
+    prepMinutes = 15,
+    kcalApprox = 450,
+    proteinG = 28,
+    fiberG = 8,
+    carbsG = 24,
+    glycemicLabel = "IG très bas",
+    smopScore = 92,
+    tags = listOf("Perso"),
+    whySmop = "Plat personnel équilibré.",
+    plateOrderTip = "Commencer par l'avocat et les légumes.",
+    ingredients = listOf("130 g saumon", "90 g quinoa", "1/2 avocat"),
+    steps = listOf("Assembler dans un bol."),
+    isCustom = true
   )
 )
 
 @Preview(name = "Cycle Light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 fun CycleScreenLightPreview() {
-  MelisseTheme(darkTheme = false) {
+  MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = false) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       CycleScreen(
         summary = CycleAnalyzer.analyze(sampleCycles, sampleToday),
         journalDates = sampleCheckIns.keys,
+        minNormalDays = 21,
+        maxNormalDays = 35,
         onSaveCycle = { _, _, _, _, _ -> },
         onDeleteCycle = {},
         onExportSummary = {},
+        onOpenSettings = {},
+        today = sampleToday
+      )
+    }
+  }
+}
+
+@Preview(name = "Cycle Corail", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+fun CycleScreenCoralPreview() {
+  MelisseTheme(palette = AppThemePalette.CORAIL_SAUGE, darkTheme = false) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+      CycleScreen(
+        summary = CycleAnalyzer.analyze(sampleCycles, sampleToday),
+        journalDates = sampleCheckIns.keys,
+        minNormalDays = 21,
+        maxNormalDays = 35,
+        onSaveCycle = { _, _, _, _, _ -> },
+        onDeleteCycle = {},
+        onExportSummary = {},
+        onOpenSettings = {},
         today = sampleToday
       )
     }
@@ -192,14 +247,17 @@ fun CycleScreenLightPreview() {
 )
 @Composable
 fun CycleScreenDarkPreview() {
-  MelisseTheme(darkTheme = true) {
+  MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = true) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       CycleScreen(
         summary = CycleAnalyzer.analyze(sampleCycles, sampleToday),
         journalDates = sampleCheckIns.keys,
+        minNormalDays = 21,
+        maxNormalDays = 35,
         onSaveCycle = { _, _, _, _, _ -> },
         onDeleteCycle = {},
         onExportSummary = {},
+        onOpenSettings = {},
         today = sampleToday
       )
     }
@@ -209,13 +267,14 @@ fun CycleScreenDarkPreview() {
 @Preview(name = "Journal Saisie", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 fun JournalCheckInPreview() {
-  MelisseTheme(darkTheme = false) {
+  MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = false) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       JournalScreen(
         checkInsByDate = sampleCheckIns,
         symptomsCatalog = PredefinedSymptoms.all,
         onSaveCheckIn = {},
         onAddCustomSymptom = { _, _ -> },
+        onOpenSettings = {},
         today = sampleToday,
         initialMode = JournalViewMode.SAISIE
       )
@@ -226,13 +285,14 @@ fun JournalCheckInPreview() {
 @Preview(name = "Journal Tableau", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 fun JournalTablePreview() {
-  MelisseTheme(darkTheme = false) {
+  MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = false) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       JournalScreen(
         checkInsByDate = sampleCheckIns,
         symptomsCatalog = PredefinedSymptoms.all,
         onSaveCheckIn = {},
         onAddCustomSymptom = { _, _ -> },
+        onOpenSettings = {},
         today = sampleToday,
         initialMode = JournalViewMode.TABLEAU
       )
@@ -240,37 +300,45 @@ fun JournalTablePreview() {
   }
 }
 
-@Preview(name = "Scanner Fiche Yuka SMOP", showBackground = true, widthDp = 390, heightDp = 844)
+@Preview(name = "Scanner Repos", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-fun ScannerSheetPreview() {
-  val sampleProduct = SmopNutritionScorer.score(
-    RawProductInput(
-      barcode = "3168930010265",
-      name = "Muesli croustillant chocolat noir",
-      brand = "Marque Exemple",
-      imageUrl = null,
-      nutriscoreGrade = "c",
-      novaGroup = 4,
-      kcal = 445.0,
-      carbs = 61.0,
-      sugars = 22.0,
-      fiber = 7.2,
-      protein = 9.0,
-      fat = 16.0,
-      saturatedFat = 6.2,
-      salt = 0.2,
-      ingredientsText = "Flocons d'avoine, sucre, huile de palme, sirop de glucose, farine de blé, cacao.",
-      additivesTags = listOf("en:e322", "en:e471"),
-      categoriesTags = listOf("en:breakfast-cereals")
-    )
-  )
-  MelisseTheme(darkTheme = false) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-      ProductAnalysisContent(
-        product = sampleProduct,
-        alternativeFoods = sampleFoods.take(2),
-        onClose = {},
-        onSelectAlternativeFood = {}
+fun ScannerIdlePreview() {
+  MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = false) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+      ScannerScreen(
+        scannerState = ScannerUiState(),
+        scanHistory = listOf(
+          SmopNutritionScorer.score(
+            RawProductInput(
+              barcode = "3168930010265",
+              name = "Flocons d'avoine bio",
+              brand = "Markal",
+              imageUrl = null,
+              nutriscoreGrade = "a",
+              novaGroup = 1,
+              kcal = 370.0,
+              carbs = 58.0,
+              sugars = 1.2,
+              fiber = 10.6,
+              protein = 13.5,
+              fat = 7.0,
+              saturatedFat = 1.2,
+              salt = 0.01,
+              ingredientsText = "Flocons d'avoine complets.",
+              additivesTags = emptyList(),
+              categoriesTags = emptyList()
+            )
+          )
+        ),
+        foodsCatalog = sampleFoods,
+        onManualBarcodeChange = {},
+        onBarcodeLookup = {},
+        onOpenHistoryProduct = {},
+        onDeleteHistoryProduct = {},
+        onDismissProduct = {},
+        onSelectAlternativeFood = {},
+        onOpenSettings = {},
+        showLiveCamera = false
       )
     }
   }
@@ -279,7 +347,7 @@ fun ScannerSheetPreview() {
 @Preview(name = "Aliments", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 fun FoodLibraryScreenPreview() {
-  MelisseTheme(darkTheme = false) {
+  MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = false) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       FoodLibraryScreen(
         foods = sampleFoods,
@@ -288,7 +356,8 @@ fun FoodLibraryScreenPreview() {
         onSelectFood = {},
         onSearchOnlineOff = {},
         onClearOnlineOff = {},
-        onOpenOnlineHitBarcode = {}
+        onOpenOnlineHitBarcode = {},
+        onOpenSettings = {}
       )
     }
   }
@@ -297,14 +366,43 @@ fun FoodLibraryScreenPreview() {
 @Preview(name = "Plats", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 fun MealsScreenPreview() {
-  MelisseTheme(darkTheme = false) {
+  MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = false) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       MealsScreen(
         recipes = sampleRecipes,
         favoriteIds = setOf("rec_2"),
         todayCheckIn = sampleCheckIns[sampleToday],
         onToggleFavorite = {},
+        onSaveCustomRecipe = { _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ -> },
+        onDeleteCustomRecipe = {},
+        onOpenSettings = {},
         currentHour = 12
+      )
+    }
+  }
+}
+
+@Preview(name = "Paramètres", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+fun SettingsScreenPreview() {
+  MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = false) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+      SettingsScreen(
+        settings = AppSettings(
+          palette = AppThemePalette.BOTANIQUE,
+          themeMode = ThemeModePreference.SYSTEME,
+          minNormalCycleDays = 21,
+          maxNormalCycleDays = 35
+        ),
+        cyclesCount = 4,
+        checkInsCount = 12,
+        scansCount = 5,
+        customRecipesCount = 1,
+        onSelectPalette = {},
+        onSelectThemeMode = {},
+        onUpdateCycleBounds = { _, _ -> },
+        onShareMedicalSummary = {},
+        onBack = {}
       )
     }
   }
