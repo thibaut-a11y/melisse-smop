@@ -67,8 +67,8 @@ fun mealTypeCardColors(mealType: MealType, smop: SmopSemanticColors): CardVisual
   MealType.PETIT_DEJEUNER -> CardVisualColors(
     cardBg = smop.cardTintApricot,
     cardFg = smop.onCardTintApricot,
-    emblemBg = smop.wellnessL3Bg,
-    accent = smop.wellnessL4Accent
+    emblemBg = smop.cardTintRose,
+    accent = smop.cyclePeriod
   )
   MealType.DEJEUNER -> CardVisualColors(
     cardBg = smop.cardTintSage,
@@ -95,11 +95,11 @@ fun foodCategoryStyle(category: String, smop: SmopSemanticColors): CardVisualCol
   return when {
     key.contains("legume") -> CardVisualColors(smop.cardTintSage, smop.onCardTintSage, smop.excellentContainer, smop.excellent)
     key.contains("legumineuse") -> CardVisualColors(smop.cardTintSage, smop.onCardTintSage, smop.goodContainer, smop.good)
-    key.contains("feculent") -> CardVisualColors(smop.cardTintApricot, smop.onCardTintApricot, smop.wellnessL3Bg, smop.wellnessL3Accent)
+    key.contains("feculent") -> CardVisualColors(smop.cardTintApricot, smop.onCardTintApricot, smop.cardTintSage, smop.cycleNormal)
     key.contains("fruit") -> CardVisualColors(smop.cardTintRose, smop.onCardTintRose, smop.heroTop, smop.cyclePeriod)
-    key.contains("proteine") -> CardVisualColors(smop.cardTintRose, smop.onCardTintRose, smop.wellnessL4Bg, smop.wellnessL4Accent)
+    key.contains("proteine") -> CardVisualColors(smop.cardTintRose, smop.onCardTintRose, smop.cardTintApricot, smop.cyclePeriod)
     key.contains("laitier") -> CardVisualColors(smop.cardTintSky, smop.onCardTintSky, smop.excellentContainer, smop.wellnessMedium)
-    key.contains("oleagineux") -> CardVisualColors(smop.cardTintApricot, smop.onCardTintApricot, smop.moderateContainer, smop.moderate)
+    key.contains("oleagineux") -> CardVisualColors(smop.cardTintApricot, smop.onCardTintApricot, smop.cardTintLilac, smop.cycleLong)
     key.contains("douceur") -> CardVisualColors(smop.cardTintLilac, smop.onCardTintLilac, smop.heroTop, smop.cycleLong)
     key.contains("boisson") -> CardVisualColors(smop.cardTintSky, smop.onCardTintSky, smop.excellentContainer, smop.wellnessMedium)
     key.contains("condiment") -> CardVisualColors(smop.cardTintSage, smop.onCardTintSage, smop.wellnessL2Bg, smop.wellnessL2Accent)

@@ -88,6 +88,15 @@ class MelisseRepository(context: Context) {
     preferences.save(updated)
   }
 
+  fun updateCustomSeedColor(argb: Int) {
+    val updated = _settings.value.copy(
+      customSeedArgb = argb,
+      palette = AppThemePalette.PERSONNALISEE
+    )
+    _settings.value = updated
+    preferences.save(updated)
+  }
+
   fun updateThemeMode(mode: ThemeModePreference) {
     val updated = _settings.value.copy(themeMode = mode)
     _settings.value = updated

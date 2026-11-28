@@ -23,28 +23,50 @@ object SummaryExporter {
       sb.appendLine("Aucun cycle enregistré pour le moment.")
     } else {
       cycleSummary.currentCycleDay?.let {
-        sb.appendLine("Cycle actuel : Jour $it (${cycleSummary.currentStatus?.label ?: "En cours"})")
+        val statusText = cycleSummary.currentStatus?.labelFor(minNormalDays, maxNormalDays) ?: "En cours"
+        sb.appendLine("Cycle actuel : Jour $it ($statusText)")
       }
-      cycleSummary.averageLength?.let { avg ->
+      cycleSummary.medianLength?.let { med ->
+        val avg = cycleSummary.averageLength ?: med
+        val stdStr = cycleSummary.stdDeviationDays?.let {
+          String.format(Locale.FRANCE, " | écart-type : ±%.1f j", it)
+        } ?: ""
         sb.appendLine(
           String.format(
             Locale.FRANCE,
-            "Durée moyenne : %.1f jours (min %d j, max %d j)",
+            "Durée médiane : %.1f jours | Moyenne : %.1f jours (min %d j, max %d j%s)",
+            med,
             avg,
             cycleSummary.minLength ?: 0,
-            cycleSummary.maxLength ?: 0
+            cycleSummary.maxLength ?: 0,
+            stdStr
           )
+        )
+      }
+      cycleSummary.predictedWindow?.let { win ->
+        sb.appendLine(
+          "Prochaine fenêtre estimée : du ${win.earliestDate.format(frDate)} au ${win.latestDate.format(frDate)} (±${win.variationDays} j sur ${win.basedOnCycles} cycles)"
         )
       }
       sb.appendLine(
         if (cycleSummary.isIrregular) "Tendance : Cycles irréguliers ou hors plage $minNormalDays-$maxNormalDays jours"
         else "Tendance : Cycles dans la plage $minNormalDays-$maxNormalDays jours"
       )
+      if (cycleSummary.cyclesLast12Months > 0) {
+        sb.appendLine("Cycles enregistrés sur 12 mois : ${cycleSummary.cyclesLast12Months}")
+      }
+      if (cycleSummary.hasProlongedCycleOver90Days) {
+        sb.appendLine("Observation ESHRE : au moins un cycle supérieur à 90 jours relevé.")
+      }
+      if (cycleSummary.hasOligomenorrheaTrend) {
+        sb.appendLine("Observation ESHRE : moins de 8 cycles observés sur 12 mois.")
+      }
       sb.appendLine("Derniers cycles :")
       cycleSummary.computedCycles.take(6).forEach { c ->
         val start = c.entry.startDate.format(frDate)
         val len = c.lengthDays?.let { "$it jours" } ?: "en cours"
-        sb.appendLine(" - Début $start : $len (${c.status.label})")
+        val excl = if (c.isOutlierExcluded) " [exclu stats]" else ""
+        sb.appendLine(" - Début $start : $len (${c.status.labelFor(minNormalDays, maxNormalDays)})$excl")
       }
     }
 

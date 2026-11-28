@@ -43,7 +43,8 @@ class MelisseDatabaseHelper(context: Context) : SQLiteOpenHelper(
         start_date TEXT NOT NULL,
         end_date TEXT,
         flow TEXT NOT NULL,
-        note TEXT NOT NULL
+        note TEXT NOT NULL,
+        exclude_from_stats INTEGER NOT NULL DEFAULT 0
       )
       """.trimIndent()
     )
@@ -116,6 +117,9 @@ class MelisseDatabaseHelper(context: Context) : SQLiteOpenHelper(
     if (oldVersion < 2) {
       createCustomRecipesTable(db)
     }
+    if (oldVersion < 3) {
+      db.execSQL("ALTER TABLE cycles ADD COLUMN exclude_from_stats INTEGER NOT NULL DEFAULT 0")
+    }
   }
 
   private fun createCustomRecipesTable(db: SQLiteDatabase) {
@@ -145,7 +149,7 @@ class MelisseDatabaseHelper(context: Context) : SQLiteOpenHelper(
   fun getAllCycles(): List<CycleEntry> {
     val result = mutableListOf<CycleEntry>()
     readableDatabase.rawQuery(
-      "SELECT id, start_date, end_date, flow, note FROM cycles ORDER BY start_date DESC",
+      "SELECT id, start_date, end_date, flow, note, exclude_from_stats FROM cycles ORDER BY start_date DESC",
       null
     ).use { cursor ->
       while (cursor.moveToNext()) {
@@ -154,7 +158,15 @@ class MelisseDatabaseHelper(context: Context) : SQLiteOpenHelper(
         val end = cursor.getString(2)?.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it) }
         val flow = runCatching { FlowIntensity.valueOf(cursor.getString(3)) }.getOrDefault(FlowIntensity.MODERE)
         val note = cursor.getString(4) ?: ""
-        result += CycleEntry(id = id, startDate = start, endDate = end, flow = flow, note = note)
+        val exclude = cursor.getInt(5) != 0
+        result += CycleEntry(
+          id = id,
+          startDate = start,
+          endDate = end,
+          flow = flow,
+          note = note,
+          excludeFromStats = exclude
+        )
       }
     }
     return result
@@ -166,6 +178,7 @@ class MelisseDatabaseHelper(context: Context) : SQLiteOpenHelper(
       put("end_date", entry.endDate?.toString())
       put("flow", entry.flow.name)
       put("note", entry.note)
+      put("exclude_from_stats", if (entry.excludeFromStats) 1 else 0)
     }
     return if (entry.id > 0L) {
       writableDatabase.update("cycles", values, "id = ?", arrayOf(entry.id.toString()))
@@ -421,6 +434,6 @@ class MelisseDatabaseHelper(context: Context) : SQLiteOpenHelper(
 
   companion object {
     private const val DATABASE_NAME = "melisse_smop.db"
-    private const val DATABASE_VERSION = 2
+    private const val DATABASE_VERSION = 3
   }
 }

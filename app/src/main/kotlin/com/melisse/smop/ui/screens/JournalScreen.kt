@@ -552,9 +552,9 @@ private fun InteractiveWellnessMeter(
   onSelect: (Int) -> Unit
 ) {
   val smop = LocalSmopColors.current
-  val (_, activeAccent, _) = wellnessLevelColors(smop, value, invertColors)
+  val (chosenBg, chosenAccent, chosenFg) = wellnessLevelColors(smop, value, invertColors)
   val animatedAccent by animateColorAsState(
-    targetValue = activeAccent,
+    targetValue = chosenAccent,
     animationSpec = tween(240),
     label = "axisAccent_$axisKey"
   )
@@ -591,22 +591,22 @@ private fun InteractiveWellnessMeter(
       horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
       for (step in 1..5) {
+        val filled = step <= value
         val selected = step == value
-        val isBefore = step < value
-        val (stepBg, stepAccent, stepFg) = wellnessLevelColors(smop, step, invertColors)
 
-        val targetBg = when {
-          selected -> stepBg
-          isBefore -> stepBg.copy(alpha = 0.62f)
-          else -> stepBg.copy(alpha = 0.28f)
-        }
+        val targetBg = if (filled) chosenBg else MaterialTheme.colorScheme.surfaceContainerLow
         val animBg by animateColorAsState(
           targetValue = targetBg,
-          animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+          animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
           label = "meterStepBg_${axisKey}_$step"
         )
+        val targetBorder = when {
+          selected -> chosenAccent
+          filled -> chosenAccent.copy(alpha = 0.30f)
+          else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+        }
         val animBorder by animateColorAsState(
-          targetValue = if (selected) stepAccent else stepAccent.copy(alpha = if (isBefore) 0.35f else 0.16f),
+          targetValue = targetBorder,
           animationSpec = tween(durationMillis = 240),
           label = "meterStepBorder_${axisKey}_$step"
         )
@@ -641,7 +641,7 @@ private fun InteractiveWellnessMeter(
               text = step.toString(),
               style = MaterialTheme.typography.labelLarge,
               fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-              color = if (selected || isBefore) stepFg else stepFg.copy(alpha = 0.72f)
+              color = if (filled) chosenFg else MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (selected) {
               Spacer(Modifier.height(2.dp))
@@ -649,7 +649,7 @@ private fun InteractiveWellnessMeter(
                 modifier = Modifier
                   .size(width = 14.dp, height = 3.dp)
                   .clip(RoundedCornerShape(999.dp))
-                  .background(stepAccent)
+                  .background(chosenAccent)
               )
             }
           }

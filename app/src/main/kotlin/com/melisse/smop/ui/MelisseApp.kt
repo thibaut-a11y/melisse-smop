@@ -188,7 +188,8 @@ fun MelisseApp(
             onUpdateCycleBounds = viewModel::updateCycleBounds,
             onShareMedicalSummary = shareSummary,
             onBack = { showSettings = false },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            onSelectCustomSeedColor = viewModel::updateCustomSeedColor
           )
         } else {
           AnimatedContent(
@@ -205,8 +206,8 @@ fun MelisseApp(
                 journalDates = checkInsByDate.keys,
                 minNormalDays = settings.minNormalCycleDays,
                 maxNormalDays = settings.maxNormalCycleDays,
-                onSaveCycle = { id, start, end, flow, note ->
-                  viewModel.saveCycle(id, start, end, flow, note)
+                onSaveCycle = { id, start, end, flow, note, exclude ->
+                  viewModel.saveCycle(id, start, end, flow, note, exclude)
                 },
                 onDeleteCycle = viewModel::deleteCycle,
                 onExportSummary = shareSummary,

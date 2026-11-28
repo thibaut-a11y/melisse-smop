@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -59,6 +60,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -118,6 +121,10 @@ fun FoodLibraryScreen(
     listOf("Tout") + foods.map { it.category }.distinct()
   }
 
+  val lowGiCount = remember(foods) { foods.count { it.glycemicIndex <= 55 } }
+  val antiInfCount = remember(foods) { foods.count { it.antiInflammatory } }
+  val topSmopCount = remember(foods) { foods.count { it.smopScore >= 75 } }
+
   val filteredFoods = remember(foods, query, selectedCategory, quickFilter, sortOrder) {
     val list = foods.filter { item ->
       val matchQuery = FrenchTextSearch.matches(
@@ -164,9 +171,58 @@ fun FoodLibraryScreen(
           color = MaterialTheme.colorScheme.onBackground,
           modifier = Modifier.weight(1f)
         )
-        IconButton(onClick = onOpenSettings, modifier = Modifier.size(48.dp)) {
-          Icon(Icons.Outlined.Settings, contentDescription = "Paramètres")
+        Surface(
+          shape = CircleShape,
+          color = MaterialTheme.colorScheme.surfaceContainerLow
+        ) {
+          IconButton(onClick = onOpenSettings, modifier = Modifier.size(44.dp)) {
+            Icon(Icons.Outlined.Settings, contentDescription = "Paramètres")
+          }
         }
+      }
+    }
+
+    item {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+      ) {
+        FoodShortcutTile(
+          title = "IG bas (≤ 55)",
+          subtitle = "$lowGiCount fiches",
+          selected = quickFilter == FoodQuickFilter.IG_BAS,
+          containerColor = smop.cardTintSage,
+          contentColor = smop.onCardTintSage,
+          accentColor = smop.excellent,
+          onClick = {
+            quickFilter = if (quickFilter == FoodQuickFilter.IG_BAS) FoodQuickFilter.TOUS else FoodQuickFilter.IG_BAS
+          },
+          modifier = Modifier.weight(1f)
+        )
+        FoodShortcutTile(
+          title = "Anti-inflam.",
+          subtitle = "$antiInfCount alliés",
+          selected = quickFilter == FoodQuickFilter.ANTI_INF,
+          containerColor = smop.cardTintRose,
+          contentColor = smop.onCardTintRose,
+          accentColor = smop.cyclePeriod,
+          onClick = {
+            quickFilter = if (quickFilter == FoodQuickFilter.ANTI_INF) FoodQuickFilter.TOUS else FoodQuickFilter.ANTI_INF
+          },
+          modifier = Modifier.weight(1f)
+        )
+        FoodShortcutTile(
+          title = "Top SMOP",
+          subtitle = "$topSmopCount score 75+",
+          selected = quickFilter == FoodQuickFilter.TRES_ADAPTE,
+          containerColor = smop.cardTintLilac,
+          contentColor = smop.onCardTintLilac,
+          accentColor = smop.cycleLong,
+          onClick = {
+            quickFilter = if (quickFilter == FoodQuickFilter.TRES_ADAPTE) FoodQuickFilter.TOUS else FoodQuickFilter.TRES_ADAPTE
+          },
+          modifier = Modifier.weight(1f)
+        )
       }
     }
 
@@ -458,15 +514,58 @@ fun FoodLibraryScreen(
 }
 
 @Composable
+private fun FoodShortcutTile(
+  title: String,
+  subtitle: String,
+  selected: Boolean,
+  containerColor: Color,
+  contentColor: Color,
+  accentColor: Color,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier
+) {
+  Surface(
+    onClick = onClick,
+    modifier = modifier,
+    shape = RoundedCornerShape(18.dp),
+    color = containerColor,
+    border = if (selected) BorderStroke(1.5.dp, accentColor) else null
+  ) {
+    Column(
+      modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+      verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+      Text(
+        text = title,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Bold,
+        color = contentColor,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+      )
+      Text(
+        text = subtitle,
+        style = MaterialTheme.typography.labelSmall,
+        color = contentColor.copy(alpha = 0.80f),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+      )
+    }
+  }
+}
+
+@Composable
 private fun FoodSummaryCard(
   food: FoodItem,
   onClick: () -> Unit
 ) {
   val smop = LocalSmopColors.current
   val catStyle = foodCategoryStyle(food.category, smop)
+  val tintedCardBg = lerp(MaterialTheme.colorScheme.surface, catStyle.cardBg, 0.42f)
 
   MelisseCard(
     onClick = onClick,
+    containerColor = tintedCardBg,
     cornerRadius = 20.dp,
     modifier = Modifier.fillMaxWidth()
   ) {
@@ -478,9 +577,9 @@ private fun FoodSummaryCard(
       verticalAlignment = Alignment.CenterVertically
     ) {
       Surface(
-        shape = RoundedCornerShape(15.dp),
-        color = catStyle.cardBg,
-        modifier = Modifier.size(46.dp)
+        shape = RoundedCornerShape(16.dp),
+        color = catStyle.emblemBg,
+        modifier = Modifier.size(48.dp)
       ) {
         Box(contentAlignment = Alignment.Center) {
           FoodCategoryEmblem(
@@ -506,7 +605,7 @@ private fun FoodSummaryCard(
         )
         Row(
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(10.dp)
+          horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
           CompactGlycemicMeter(glycemicIndex = food.glycemicIndex)
           Text(
@@ -514,6 +613,19 @@ private fun FoodSummaryCard(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
           )
+          if (food.antiInflammatory) {
+            Surface(
+              shape = RoundedCornerShape(999.dp),
+              color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
+            ) {
+              Text(
+                text = "Anti-inf.",
+                style = MaterialTheme.typography.labelSmall,
+                color = catStyle.accent,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+              )
+            }
+          }
         }
       }
       Spacer(Modifier.width(8.dp))

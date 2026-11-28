@@ -103,6 +103,10 @@ class MelisseViewModel(application: Application) : AndroidViewModel(application)
     repository.updatePalette(palette)
   }
 
+  fun updateCustomSeedColor(argb: Int) {
+    repository.updateCustomSeedColor(argb)
+  }
+
   fun updateThemeMode(mode: ThemeModePreference) {
     repository.updateThemeMode(mode)
   }
@@ -117,7 +121,8 @@ class MelisseViewModel(application: Application) : AndroidViewModel(application)
     startDate: LocalDate,
     endDate: LocalDate?,
     flow: FlowIntensity,
-    note: String
+    note: String,
+    excludeFromStats: Boolean = false
   ) {
     viewModelScope.launch {
       val cleanEnd = if (endDate != null && endDate.isBefore(startDate)) startDate else endDate
@@ -127,7 +132,8 @@ class MelisseViewModel(application: Application) : AndroidViewModel(application)
           startDate = startDate,
           endDate = cleanEnd,
           flow = flow,
-          note = note.trim()
+          note = note.trim(),
+          excludeFromStats = excludeFromStats
         )
       )
       _snackbarMessage.value = if (existingId == 0L) "Cycle enregistré." else "Cycle mis à jour."

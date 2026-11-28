@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.Color
 import com.melisse.smop.domain.model.AppThemePalette
 import com.melisse.smop.domain.model.ThemeModePreference
 
-private data class HeroAtmosphere(
+internal data class HeroAtmosphere(
   val top: Color,
   val bottom: Color,
   val blobA: Color,
@@ -318,30 +318,31 @@ private val OceanDark = darkColorScheme(
   onErrorContainer = Color(0xFFFBE8E8)
 )
 
+// Raffiné en pétale champagne & sauge douce (sans marron lourd)
 private val PecheMielLight = lightColorScheme(
-  primary = Color(0xFF9F5328),
+  primary = Color(0xFF9E5A5E),
   onPrimary = Color(0xFFFFFFFF),
-  primaryContainer = Color(0xFFFAE2CF),
-  onPrimaryContainer = Color(0xFF4B2109),
-  secondary = Color(0xFF496B3D),
+  primaryContainer = Color(0xFFF8E4DF),
+  onPrimaryContainer = Color(0xFF492225),
+  secondary = Color(0xFF3C6E58),
   onSecondary = Color(0xFFFFFFFF),
-  secondaryContainer = Color(0xFFDFF0D8),
-  onSecondaryContainer = Color(0xFF1A3812),
+  secondaryContainer = Color(0xFFDBF0E5),
+  onSecondaryContainer = Color(0xFF103A29),
   tertiary = Color(0xFF3E6278),
   onTertiary = Color(0xFFFFFFFF),
   tertiaryContainer = Color(0xFFDFECF4),
   onTertiaryContainer = Color(0xFF173649),
-  background = Color(0xFFFBF7F3),
-  onBackground = Color(0xFF241B15),
+  background = Color(0xFFFBF8F5),
+  onBackground = Color(0xFF231C1A),
   surface = Color(0xFFFFFFFF),
-  onSurface = Color(0xFF241B15),
-  surfaceVariant = Color(0xFFF4ECE5),
-  onSurfaceVariant = Color(0xFF5F5046),
-  surfaceContainerLow = Color(0xFFF7F1EB),
-  surfaceContainer = Color(0xFFEFE6DE),
-  surfaceContainerHigh = Color(0xFFE7DCD2),
-  outline = Color(0xFF88766A),
-  outlineVariant = Color(0xFFDDD0C4),
+  onSurface = Color(0xFF231C1A),
+  surfaceVariant = Color(0xFFF4EDE8),
+  onSurfaceVariant = Color(0xFF5C504C),
+  surfaceContainerLow = Color(0xFFF7F2EE),
+  surfaceContainer = Color(0xFFEFE7E2),
+  surfaceContainerHigh = Color(0xFFE7DDD7),
+  outline = Color(0xFF857672),
+  outlineVariant = Color(0xFFDDD2CC),
   error = Color(0xFFB33A3A),
   onError = Color(0xFFFFFFFF),
   errorContainer = Color(0xFFFBE8E8),
@@ -349,29 +350,29 @@ private val PecheMielLight = lightColorScheme(
 )
 
 private val PecheMielDark = darkColorScheme(
-  primary = Color(0xFFF0AC82),
-  onPrimary = Color(0xFF4B2108),
-  primaryContainer = Color(0xFF693314),
-  onPrimaryContainer = Color(0xFFFAE2CF),
-  secondary = Color(0xFF9ED08E),
-  onSecondary = Color(0xFF16360F),
-  secondaryContainer = Color(0xFF2B4D21),
-  onSecondaryContainer = Color(0xFFDFF0D8),
+  primary = Color(0xFFECAAB0),
+  onPrimary = Color(0xFF492025),
+  primaryContainer = Color(0xFF663338),
+  onPrimaryContainer = Color(0xFFF8E4DF),
+  secondary = Color(0xFF8FD1B4),
+  onSecondary = Color(0xFF0E3827),
+  secondaryContainer = Color(0xFF1F4E3B),
+  onSecondaryContainer = Color(0xFFDBF0E5),
   tertiary = Color(0xFF96C1DC),
   onTertiary = Color(0xFF0F3246),
   tertiaryContainer = Color(0xFF24495E),
   onTertiaryContainer = Color(0xFFDFECF4),
-  background = Color(0xFF171310),
-  onBackground = Color(0xFFF0E7DF),
-  surface = Color(0xFF201A16),
-  onSurface = Color(0xFFF0E7DF),
-  surfaceVariant = Color(0xFF2E2620),
-  onSurfaceVariant = Color(0xFFC0B1A6),
-  surfaceContainerLow = Color(0xFF1B1613),
-  surfaceContainer = Color(0xFF251E19),
-  surfaceContainerHigh = Color(0xFF302721),
-  outline = Color(0xFF807065),
-  outlineVariant = Color(0xFF3D322B),
+  background = Color(0xFF171312),
+  onBackground = Color(0xFFF0E8E5),
+  surface = Color(0xFF201A19),
+  onSurface = Color(0xFFF0E8E5),
+  surfaceVariant = Color(0xFF2E2625),
+  onSurfaceVariant = Color(0xFFBEB0AC),
+  surfaceContainerLow = Color(0xFF1B1615),
+  surfaceContainer = Color(0xFF251E1D),
+  surfaceContainerHigh = Color(0xFF302826),
+  outline = Color(0xFF7F706D),
+  outlineVariant = Color(0xFF3D3331),
   error = Color(0xFFF08A8A),
   onError = Color(0xFF4D1010),
   errorContainer = Color(0xFF5A1E1E),
@@ -383,14 +384,14 @@ private val CeriseLinLight = lightColorScheme(
   onPrimary = Color(0xFFFFFFFF),
   primaryContainer = Color(0xFFF6DDE3),
   onPrimaryContainer = Color(0xFF481020),
-  secondary = Color(0xFF6B5B45),
+  secondary = Color(0xFF426A5C),
   onSecondary = Color(0xFFFFFFFF),
-  secondaryContainer = Color(0xFFEDE6DA),
-  onSecondaryContainer = Color(0xFF362A1B),
-  tertiary = Color(0xFF2D6659),
+  secondaryContainer = Color(0xFFDCEEE7),
+  onSecondaryContainer = Color(0xFF11382C),
+  tertiary = Color(0xFF5B5578),
   onTertiary = Color(0xFFFFFFFF),
-  tertiaryContainer = Color(0xFFD7EEE7),
-  onTertiaryContainer = Color(0xFF0E382F),
+  tertiaryContainer = Color(0xFFEAE7F5),
+  onTertiaryContainer = Color(0xFF27223D),
   background = Color(0xFFFAF6F5),
   onBackground = Color(0xFF231A1C),
   surface = Color(0xFFFFFFFF),
@@ -413,14 +414,14 @@ private val CeriseLinDark = darkColorScheme(
   onPrimary = Color(0xFF481020),
   primaryContainer = Color(0xFF682034),
   onPrimaryContainer = Color(0xFFF6DDE3),
-  secondary = Color(0xFFD2C0A8),
-  onSecondary = Color(0xFF33281A),
-  secondaryContainer = Color(0xFF4B3D2C),
-  onSecondaryContainer = Color(0xFFEDE6DA),
-  tertiary = Color(0xFF83CEBE),
-  onTertiary = Color(0xFF0B362D),
-  tertiaryContainer = Color(0xFF1B4C42),
-  onTertiaryContainer = Color(0xFFD7EEE7),
+  secondary = Color(0xFF93CEB9),
+  onSecondary = Color(0xFF0E382C),
+  secondaryContainer = Color(0xFF1F4E3F),
+  onSecondaryContainer = Color(0xFFDCEEE7),
+  tertiary = Color(0xFFC4BDE3),
+  onTertiary = Color(0xFF26213D),
+  tertiaryContainer = Color(0xFF3C3658),
+  onTertiaryContainer = Color(0xFFEAE7F5),
   background = Color(0xFF161112),
   onBackground = Color(0xFFEEE5E6),
   surface = Color(0xFF1E181A),
@@ -443,14 +444,14 @@ private val ForetNordiqueLight = lightColorScheme(
   onPrimary = Color(0xFFFFFFFF),
   primaryContainer = Color(0xFFCCE7E1),
   onPrimaryContainer = Color(0xFF08312B),
-  secondary = Color(0xFF9F603B),
+  secondary = Color(0xFF35637A),
   onSecondary = Color(0xFFFFFFFF),
-  secondaryContainer = Color(0xFFF7E4D8),
-  onSecondaryContainer = Color(0xFF4B2410),
-  tertiary = Color(0xFF365E7D),
+  secondaryContainer = Color(0xFFDCEBF4),
+  onSecondaryContainer = Color(0xFF123447),
+  tertiary = Color(0xFF6B5372),
   onTertiary = Color(0xFFFFFFFF),
-  tertiaryContainer = Color(0xFFDCEBF5),
-  onTertiaryContainer = Color(0xFF12344D),
+  tertiaryContainer = Color(0xFFEEE4F2),
+  onTertiaryContainer = Color(0xFF36223C),
   background = Color(0xFFF4F7F6),
   onBackground = Color(0xFF151E1D),
   surface = Color(0xFFFFFFFF),
@@ -473,14 +474,14 @@ private val ForetNordiqueDark = darkColorScheme(
   onPrimary = Color(0xFF07342E),
   primaryContainer = Color(0xFF144841),
   onPrimaryContainer = Color(0xFFCCE7E1),
-  secondary = Color(0xFFEBB08D),
-  onSecondary = Color(0xFF48210E),
-  secondaryContainer = Color(0xFF66361D),
-  onSecondaryContainer = Color(0xFFF7E4D8),
-  tertiary = Color(0xFF92C0E2),
-  onTertiary = Color(0xFF0E324B),
-  tertiaryContainer = Color(0xFF214663),
-  onTertiaryContainer = Color(0xFFDCEBF5),
+  secondary = Color(0xFF93C1DC),
+  onSecondary = Color(0xFF0E3245),
+  secondaryContainer = Color(0xFF21465D),
+  onSecondaryContainer = Color(0xFFDCEBF4),
+  tertiary = Color(0xFFD1B6DA),
+  onTertiary = Color(0xFF35203C),
+  tertiaryContainer = Color(0xFF4D3554),
+  onTertiaryContainer = Color(0xFFEEE4F2),
   background = Color(0xFF0F1514),
   onBackground = Color(0xFFE4ECEB),
   surface = Color(0xFF151D1C),
@@ -498,7 +499,142 @@ private val ForetNordiqueDark = darkColorScheme(
   onErrorContainer = Color(0xFFFBE8E8)
 )
 
-private fun resolveColorScheme(palette: AppThemePalette, darkTheme: Boolean): ColorScheme = when (palette) {
+internal fun buildCustomColorScheme(seedArgb: Int, darkTheme: Boolean): ColorScheme {
+  val hsl = argbToHsl(seedArgb)
+  val h1 = hsl.h
+  val h2 = (hsl.h + 150f) % 360f
+  val h3 = (hsl.h + 38f) % 360f
+  val sat1 = hsl.s.coerceIn(0.32f, 0.64f)
+  val sat2 = (sat1 * 0.85f).coerceIn(0.28f, 0.56f)
+  val sat3 = (sat1 * 0.80f).coerceIn(0.26f, 0.52f)
+
+  if (darkTheme) {
+    val bg = hslToColor(h1, (sat1 * 0.24f).coerceIn(0.08f, 0.22f), 0.08f)
+    val surface = hslToColor(h1, (sat1 * 0.22f).coerceIn(0.08f, 0.20f), 0.12f)
+    val onSurf = ensureMinContrast(hslToColor(h1, 0.14f, 0.92f), surface, preferDark = false, 10.0)
+    val onSurfVar = ensureMinContrast(hslToColor(h1, 0.12f, 0.74f), surface, preferDark = false, 5.2)
+
+    val prim = ensureMinContrast(hslToColor(h1, (sat1 * 0.90f).coerceIn(0.34f, 0.68f), 0.74f), surface, preferDark = false, 4.8)
+    val onPrim = ensureMinContrast(hslToColor(h1, sat1, 0.16f), prim, preferDark = true, 5.2)
+    val primCont = hslToColor(h1, (sat1 * 0.55f).coerceIn(0.22f, 0.52f), 0.24f)
+    val onPrimCont = ensureMinContrast(hslToColor(h1, sat1 * 0.65f, 0.90f), primCont, preferDark = false, 5.2)
+
+    val sec = ensureMinContrast(hslToColor(h2, sat2, 0.74f), surface, preferDark = false, 4.8)
+    val onSec = ensureMinContrast(hslToColor(h2, sat2, 0.16f), sec, preferDark = true, 5.2)
+    val secCont = hslToColor(h2, (sat2 * 0.55f).coerceIn(0.20f, 0.48f), 0.24f)
+    val onSecCont = ensureMinContrast(hslToColor(h2, sat2 * 0.65f, 0.90f), secCont, preferDark = false, 5.2)
+
+    val ter = ensureMinContrast(hslToColor(h3, sat3, 0.74f), surface, preferDark = false, 4.8)
+    val onTer = ensureMinContrast(hslToColor(h3, sat3, 0.16f), ter, preferDark = true, 5.2)
+    val terCont = hslToColor(h3, (sat3 * 0.55f).coerceIn(0.20f, 0.48f), 0.24f)
+    val onTerCont = ensureMinContrast(hslToColor(h3, sat3 * 0.65f, 0.90f), terCont, preferDark = false, 5.2)
+
+    return darkColorScheme(
+      primary = prim,
+      onPrimary = onPrim,
+      primaryContainer = primCont,
+      onPrimaryContainer = onPrimCont,
+      secondary = sec,
+      onSecondary = onSec,
+      secondaryContainer = secCont,
+      onSecondaryContainer = onSecCont,
+      tertiary = ter,
+      onTertiary = onTer,
+      tertiaryContainer = terCont,
+      onTertiaryContainer = onTerCont,
+      background = bg,
+      onBackground = onSurf,
+      surface = surface,
+      onSurface = onSurf,
+      surfaceVariant = hslToColor(h1, 0.18f, 0.18f),
+      onSurfaceVariant = onSurfVar,
+      surfaceContainerLow = hslToColor(h1, 0.18f, 0.11f),
+      surfaceContainer = hslToColor(h1, 0.18f, 0.15f),
+      surfaceContainerHigh = hslToColor(h1, 0.18f, 0.20f),
+      outline = hslToColor(h1, 0.12f, 0.48f),
+      outlineVariant = hslToColor(h1, 0.16f, 0.24f),
+      error = Color(0xFFF08A8A),
+      onError = Color(0xFF4D1010),
+      errorContainer = Color(0xFF5A1E1E),
+      onErrorContainer = Color(0xFFFBE8E8)
+    )
+  }
+
+  val bg = hslToColor(h1, minOf(sat1, 0.24f), 0.975f)
+  val surface = Color.White
+  val onSurf = ensureMinContrast(hslToColor(h1, 0.18f, 0.13f), surface, preferDark = true, 12.0)
+  val onSurfVar = ensureMinContrast(hslToColor(h1, 0.14f, 0.36f), bg, preferDark = true, 5.0)
+
+  val prim = ensureMinContrast(hslToColor(h1, sat1, 0.40f), surface, preferDark = true, 4.8)
+  val primCont = hslToColor(h1, (sat1 * 0.72f).coerceIn(0.28f, 0.62f), 0.91f)
+  val onPrimCont = ensureMinContrast(hslToColor(h1, sat1, 0.20f), primCont, preferDark = true, 5.2)
+
+  val sec = ensureMinContrast(hslToColor(h2, sat2, 0.40f), surface, preferDark = true, 4.8)
+  val secCont = hslToColor(h2, (sat2 * 0.72f).coerceIn(0.26f, 0.58f), 0.91f)
+  val onSecCont = ensureMinContrast(hslToColor(h2, sat2, 0.20f), secCont, preferDark = true, 5.2)
+
+  val ter = ensureMinContrast(hslToColor(h3, sat3, 0.40f), surface, preferDark = true, 4.8)
+  val terCont = hslToColor(h3, (sat3 * 0.72f).coerceIn(0.24f, 0.54f), 0.91f)
+  val onTerCont = ensureMinContrast(hslToColor(h3, sat3, 0.20f), terCont, preferDark = true, 5.2)
+
+  return lightColorScheme(
+    primary = prim,
+    onPrimary = Color.White,
+    primaryContainer = primCont,
+    onPrimaryContainer = onPrimCont,
+    secondary = sec,
+    onSecondary = Color.White,
+    secondaryContainer = secCont,
+    onSecondaryContainer = onSecCont,
+    tertiary = ter,
+    onTertiary = Color.White,
+    tertiaryContainer = terCont,
+    onTertiaryContainer = onTerCont,
+    background = bg,
+    onBackground = onSurf,
+    surface = surface,
+    onSurface = onSurf,
+    surfaceVariant = hslToColor(h1, 0.20f, 0.92f),
+    onSurfaceVariant = onSurfVar,
+    surfaceContainerLow = hslToColor(h1, 0.22f, 0.95f),
+    surfaceContainer = hslToColor(h1, 0.20f, 0.93f),
+    surfaceContainerHigh = hslToColor(h1, 0.20f, 0.90f),
+    outline = hslToColor(h1, 0.14f, 0.50f),
+    outlineVariant = hslToColor(h1, 0.18f, 0.85f),
+    error = Color(0xFFB33A3A),
+    onError = Color.White,
+    errorContainer = Color(0xFFFBE8E8),
+    onErrorContainer = Color(0xFF5E1616)
+  )
+}
+
+internal fun buildCustomHeroAtmosphere(seedArgb: Int, darkTheme: Boolean): HeroAtmosphere {
+  val hsl = argbToHsl(seedArgb)
+  val h1 = hsl.h
+  val h2 = (hsl.h + 150f) % 360f
+  val sat = hsl.s.coerceIn(0.28f, 0.62f)
+  return if (darkTheme) {
+    HeroAtmosphere(
+      top = hslToColor(h1, (sat * 0.48f).coerceIn(0.18f, 0.36f), 0.16f),
+      bottom = hslToColor(h1, (sat * 0.30f).coerceIn(0.10f, 0.22f), 0.11f),
+      blobA = hslToColor(h1, (sat * 0.55f).coerceIn(0.22f, 0.42f), 0.25f),
+      blobB = hslToColor(h2, (sat * 0.45f).coerceIn(0.18f, 0.36f), 0.20f)
+    )
+  } else {
+    HeroAtmosphere(
+      top = hslToColor(h1, (sat * 0.78f).coerceIn(0.28f, 0.64f), 0.92f),
+      bottom = hslToColor(h1, (sat * 0.42f).coerceIn(0.16f, 0.38f), 0.97f),
+      blobA = hslToColor(h1, (sat * 0.78f).coerceIn(0.28f, 0.64f), 0.86f),
+      blobB = hslToColor(h2, (sat * 0.65f).coerceIn(0.24f, 0.56f), 0.90f)
+    )
+  }
+}
+
+internal fun resolveColorScheme(
+  palette: AppThemePalette,
+  darkTheme: Boolean,
+  customSeedArgb: Int = 0xFF9B4F78.toInt()
+): ColorScheme = when (palette) {
   AppThemePalette.ROSE_POUDRE -> if (darkTheme) RosePoudreDark else RosePoudreLight
   AppThemePalette.BOTANIQUE -> if (darkTheme) BotaniqueDark else BotaniqueLight
   AppThemePalette.CORAIL_SAUGE -> if (darkTheme) CorailSaugeDark else CorailSaugeLight
@@ -507,9 +643,17 @@ private fun resolveColorScheme(palette: AppThemePalette, darkTheme: Boolean): Co
   AppThemePalette.PECHE_MIEL -> if (darkTheme) PecheMielDark else PecheMielLight
   AppThemePalette.CERISE_LIN -> if (darkTheme) CeriseLinDark else CeriseLinLight
   AppThemePalette.FORET_NORDIQUE -> if (darkTheme) ForetNordiqueDark else ForetNordiqueLight
+  AppThemePalette.PERSONNALISEE -> buildCustomColorScheme(customSeedArgb, darkTheme)
 }
 
-private fun resolveHeroAtmosphere(palette: AppThemePalette, darkTheme: Boolean): HeroAtmosphere {
+internal fun resolveHeroAtmosphere(
+  palette: AppThemePalette,
+  darkTheme: Boolean,
+  customSeedArgb: Int = 0xFF9B4F78.toInt()
+): HeroAtmosphere {
+  if (palette == AppThemePalette.PERSONNALISEE) {
+    return buildCustomHeroAtmosphere(customSeedArgb, darkTheme)
+  }
   if (darkTheme) {
     return when (palette) {
       AppThemePalette.ROSE_POUDRE -> HeroAtmosphere(Color(0xFF2E1A23), Color(0xFF20181C), Color(0xFF4E2637), Color(0xFF1E392E))
@@ -517,9 +661,10 @@ private fun resolveHeroAtmosphere(palette: AppThemePalette, darkTheme: Boolean):
       AppThemePalette.CORAIL_SAUGE -> HeroAtmosphere(Color(0xFF2D1E1B), Color(0xFF1E1917), Color(0xFF4B2B26), Color(0xFF1E3A30))
       AppThemePalette.LAVANDE -> HeroAtmosphere(Color(0xFF231D34), Color(0xFF191722), Color(0xFF392D57), Color(0xFF1D3B42))
       AppThemePalette.OCEAN -> HeroAtmosphere(Color(0xFF152731), Color(0xFF151C21), Color(0xFF1D3F52), Color(0xFF452430))
-      AppThemePalette.PECHE_MIEL -> HeroAtmosphere(Color(0xFF2D2017), Color(0xFF1E1915), Color(0xFF4D311E), Color(0xFF263B21))
-      AppThemePalette.CERISE_LIN -> HeroAtmosphere(Color(0xFF2C191E), Color(0xFF1D1719), Color(0xFF4B232E), Color(0xFF362E23))
-      AppThemePalette.FORET_NORDIQUE -> HeroAtmosphere(Color(0xFF152926), Color(0xFF141C1B), Color(0xFF1D433D), Color(0xFF482C1D))
+      AppThemePalette.PECHE_MIEL -> HeroAtmosphere(Color(0xFF2D1E20), Color(0xFF1E1818), Color(0xFF4A2B2F), Color(0xFF1D392E))
+      AppThemePalette.CERISE_LIN -> HeroAtmosphere(Color(0xFF2C191E), Color(0xFF1D1719), Color(0xFF4B232E), Color(0xFF1E382F))
+      AppThemePalette.FORET_NORDIQUE -> HeroAtmosphere(Color(0xFF152926), Color(0xFF141C1B), Color(0xFF1D433D), Color(0xFF213D4D))
+      AppThemePalette.PERSONNALISEE -> buildCustomHeroAtmosphere(customSeedArgb, true)
     }
   }
   return when (palette) {
@@ -528,9 +673,10 @@ private fun resolveHeroAtmosphere(palette: AppThemePalette, darkTheme: Boolean):
     AppThemePalette.CORAIL_SAUGE -> HeroAtmosphere(Color(0xFFFAE2DC), Color(0xFFFBF3F1), Color(0xFFF3C3BA), Color(0xFFD6EDE3))
     AppThemePalette.LAVANDE -> HeroAtmosphere(Color(0xFFEAE2F8), Color(0xFFF5F3FA), Color(0xFFD4C4F0), Color(0xFFD4ECEF))
     AppThemePalette.OCEAN -> HeroAtmosphere(Color(0xFFD7ECF6), Color(0xFFF1F7FA), Color(0xFFB7DCF0), Color(0xFFF5DDE3))
-    AppThemePalette.PECHE_MIEL -> HeroAtmosphere(Color(0xFFFCE7D4), Color(0xFFFDF5EE), Color(0xFFF5CAA6), Color(0xFFDFF0D8))
-    AppThemePalette.CERISE_LIN -> HeroAtmosphere(Color(0xFFF6DDE2), Color(0xFFFAF3F4), Color(0xFFECBFC9), Color(0xFFEBE4D7))
-    AppThemePalette.FORET_NORDIQUE -> HeroAtmosphere(Color(0xFFD7EAE4), Color(0xFFF1F7F5), Color(0xFFBADAD1), Color(0xFFF5DFD2))
+    AppThemePalette.PECHE_MIEL -> HeroAtmosphere(Color(0xFFF8E6E0), Color(0xFFFDF7F4), Color(0xFFF2CFC6), Color(0xFFDCEEE4))
+    AppThemePalette.CERISE_LIN -> HeroAtmosphere(Color(0xFFF6DDE2), Color(0xFFFAF3F4), Color(0xFFECBFC9), Color(0xFFDDECE5))
+    AppThemePalette.FORET_NORDIQUE -> HeroAtmosphere(Color(0xFFD7EAE4), Color(0xFFF1F7F5), Color(0xFFBADAD1), Color(0xFFDDECF4))
+    AppThemePalette.PERSONNALISEE -> buildCustomHeroAtmosphere(customSeedArgb, false)
   }
 }
 
@@ -538,6 +684,7 @@ private fun resolveHeroAtmosphere(palette: AppThemePalette, darkTheme: Boolean):
 fun MelisseTheme(
   palette: AppThemePalette = AppThemePalette.ROSE_POUDRE,
   themeMode: ThemeModePreference = ThemeModePreference.SYSTEME,
+  customSeedArgb: Int = 0xFF9B4F78.toInt(),
   darkTheme: Boolean? = null,
   content: @Composable () -> Unit
 ) {
@@ -546,19 +693,21 @@ fun MelisseTheme(
     ThemeModePreference.CLAIR -> false
     ThemeModePreference.SOMBRE -> true
   }
-  val colorScheme = resolveColorScheme(palette, isDark)
+  val colorScheme = resolveColorScheme(palette, isDark, customSeedArgb)
   val baseSemantic = if (isDark) DarkSmopSemanticColors else LightSmopSemanticColors
-  val hero = resolveHeroAtmosphere(palette, isDark)
+  val hero = resolveHeroAtmosphere(palette, isDark, customSeedArgb)
   val cyclePeriodColor = when (palette) {
     AppThemePalette.ROSE_POUDRE,
     AppThemePalette.PECHE_MIEL,
-    AppThemePalette.CERISE_LIN -> colorScheme.primary
+    AppThemePalette.CERISE_LIN,
+    AppThemePalette.PERSONNALISEE -> colorScheme.primary
     else -> colorScheme.secondary
   }
   val cycleNormalColor = when (palette) {
     AppThemePalette.ROSE_POUDRE,
-    AppThemePalette.PECHE_MIEL -> colorScheme.secondary
-    AppThemePalette.CERISE_LIN -> colorScheme.tertiary
+    AppThemePalette.PECHE_MIEL,
+    AppThemePalette.CERISE_LIN,
+    AppThemePalette.PERSONNALISEE -> colorScheme.secondary
     else -> colorScheme.primary
   }
   val semanticColors = baseSemantic.copy(
@@ -570,7 +719,6 @@ fun MelisseTheme(
       AppThemePalette.LAVANDE,
       AppThemePalette.OCEAN,
       AppThemePalette.FORET_NORDIQUE -> colorScheme.tertiary
-      AppThemePalette.CERISE_LIN -> colorScheme.secondary
       else -> colorScheme.tertiary
     },
     wellnessMedium = colorScheme.tertiary,

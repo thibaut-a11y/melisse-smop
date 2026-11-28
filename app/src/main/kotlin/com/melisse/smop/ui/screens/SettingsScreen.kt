@@ -42,6 +42,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,7 +62,11 @@ import com.melisse.smop.domain.model.AppThemePalette
 import com.melisse.smop.domain.model.ThemeModePreference
 import com.melisse.smop.ui.components.MelisseCard
 import com.melisse.smop.ui.components.MetricTile
+import com.melisse.smop.ui.theme.CuratedSeedColors
 import com.melisse.smop.ui.theme.LocalSmopColors
+import com.melisse.smop.ui.theme.argbToHsl
+import com.melisse.smop.ui.theme.colorToArgbInt
+import com.melisse.smop.ui.theme.hslToColor
 import com.melisse.smop.ui.theme.palettePreviewSwatches
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,9 +82,11 @@ fun SettingsScreen(
   onUpdateCycleBounds: (Int, Int) -> Unit,
   onShareMedicalSummary: () -> Unit,
   onBack: () -> Unit,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
+  onSelectCustomSeedColor: (Int) -> Unit = {}
 ) {
   val smop = LocalSmopColors.current
+  val presetPalettes = AppThemePalette.entries.filter { it != AppThemePalette.PERSONNALISEE }
 
   LazyColumn(
     modifier = modifier.fillMaxSize(),
@@ -111,7 +119,7 @@ fun SettingsScreen(
             color = MaterialTheme.colorScheme.onSurface
           )
           Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            AppThemePalette.entries.chunked(2).forEach { pair ->
+            presetPalettes.chunked(2).forEach { pair ->
               Row(
                 modifier = Modifier
                   .fillMaxWidth()
@@ -121,6 +129,7 @@ fun SettingsScreen(
                 pair.forEach { palette ->
                   PaletteGalleryTile(
                     palette = palette,
+                    customSeedArgb = settings.customSeedArgb,
                     selected = settings.palette == palette,
                     onClick = { onSelectPalette(palette) },
                     modifier = Modifier
@@ -134,6 +143,14 @@ fun SettingsScreen(
               }
             }
           }
+
+          HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+          CustomPaletteCreatorCard(
+            customSeedArgb = settings.customSeedArgb,
+            isSelected = settings.palette == AppThemePalette.PERSONNALISEE,
+            onSelectSeedColor = onSelectCustomSeedColor
+          )
 
           HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
@@ -302,7 +319,7 @@ fun SettingsScreen(
           )
           HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
           Text(
-            text = "Mélisse v1.2.0 · Données produits via Open Food Facts · Repères nutritionnels inspirés ANSES Ciqual",
+            text = "Mélisse v1.3.0 · Repères ESHRE 2023 · Open Food Facts · ANSES Ciqual",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
           )
@@ -313,13 +330,149 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun CustomPaletteCreatorCard(
+  customSeedArgb: Int,
+  isSelected: Boolean,
+  onSelectSeedColor: (Int) -> Unit
+) {
+  val preview = palettePreviewSwatches(AppThemePalette.PERSONNALISEE, customSeedArgb)
+  val currentHsl = argbToHsl(customSeedArgb)
+  val activeHueColor = hslToColor(currentHsl.h, 0.56f, 0.44f)
+
+  Surface(
+    shape = RoundedCornerShape(18.dp),
+    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+    else MaterialTheme.colorScheme.surfaceContainerLow,
+    border = BorderStroke(
+      width = if (isSelected) 2.dp else 1.dp,
+      color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+    ),
+    modifier = Modifier.fillMaxWidth()
+  ) {
+    Column(
+      modifier = Modifier.padding(12.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        Column(modifier = Modifier.weight(1f)) {
+          Text(
+            text = "Créer ma palette personnalisée",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+          )
+          Text(
+            text = "Choisissez une couleur de base harmonisée",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+          )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+          SwatchCircle(preview.hero)
+          SwatchCircle(preview.primary)
+          SwatchCircle(preview.secondary)
+          if (isSelected) {
+            Surface(
+              shape = CircleShape,
+              color = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(20.dp)
+            ) {
+              Box(contentAlignment = Alignment.Center) {
+                Icon(
+                  Icons.Outlined.Check,
+                  contentDescription = "Active",
+                  tint = MaterialTheme.colorScheme.onPrimary,
+                  modifier = Modifier.size(13.dp)
+                )
+              }
+            }
+          }
+        }
+      }
+
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        CuratedSeedColors.chunked(6).forEach { rowSeeds ->
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+          ) {
+            rowSeeds.forEach { (label, seedInt) ->
+              val swatchColor = Color(seedInt)
+              val chosen = isSelected && seedInt == customSeedArgb
+              Surface(
+                onClick = { onSelectSeedColor(seedInt) },
+                shape = CircleShape,
+                color = swatchColor,
+                border = BorderStroke(
+                  width = if (chosen) 2.5.dp else 1.dp,
+                  color = if (chosen) MaterialTheme.colorScheme.onSurface else Color.Black.copy(alpha = 0.14f)
+                ),
+                modifier = Modifier.size(34.dp)
+              ) {
+                if (chosen) {
+                  Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                      Icons.Outlined.Check,
+                      contentDescription = label,
+                      tint = Color.White,
+                      modifier = Modifier.size(16.dp)
+                    )
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      Column {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Text(
+            text = "Ajuster la teinte librement",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+          )
+          Text(
+            text = "${currentHsl.h.toInt()}°",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = preview.primary
+          )
+        }
+        Slider(
+          value = currentHsl.h,
+          onValueChange = { hue ->
+            val generated = hslToColor(hue, 0.52f, 0.44f)
+            onSelectSeedColor(colorToArgbInt(generated))
+          },
+          valueRange = 0f..360f,
+          colors = SliderDefaults.colors(
+            thumbColor = activeHueColor,
+            activeTrackColor = activeHueColor
+          )
+        )
+      }
+    }
+  }
+}
+
+@Composable
 private fun PaletteGalleryTile(
   palette: AppThemePalette,
+  customSeedArgb: Int,
   selected: Boolean,
   onClick: () -> Unit,
   modifier: Modifier = Modifier
 ) {
-  val swatches = palettePreviewSwatches(palette)
+  val swatches = palettePreviewSwatches(palette, customSeedArgb)
   val borderColor by animateColorAsState(
     targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
     animationSpec = tween(220),
@@ -351,7 +504,6 @@ private fun PaletteGalleryTile(
     border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor)
   ) {
     Column {
-      // Bandeau couleur haut montrant l'atmosphère et le trio chromatique
       Box(
         modifier = Modifier
           .fillMaxWidth()

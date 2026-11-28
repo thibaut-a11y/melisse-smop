@@ -6,6 +6,7 @@ import com.melisse.smop.domain.model.CycleStatus
 import com.melisse.smop.domain.model.FlowIntensity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,6 +19,8 @@ class CycleAnalyzerTest {
     val summary = CycleAnalyzer.analyze(emptyList(), LocalDate.of(2026, 11, 28))
     assertNull(summary.currentCycleDay)
     assertNull(summary.averageLength)
+    assertNull(summary.medianLength)
+    assertNull(summary.predictedWindow)
     assertFalse(summary.isIrregular)
     assertTrue(summary.computedCycles.isEmpty())
   }
@@ -26,10 +29,10 @@ class CycleAnalyzerTest {
   fun `classifies short normal and long cycles accurately`() {
     val today = LocalDate.of(2026, 11, 28)
     val entries = listOf(
-      CycleEntry(1L, LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 5), FlowIntensity.MODERE), // -> 18j (TROP_COURT)
-      CycleEntry(2L, LocalDate.of(2026, 8, 19), LocalDate.of(2026, 8, 23), FlowIntensity.LEGER), // -> 29j (NORMAL)
-      CycleEntry(3L, LocalDate.of(2026, 9, 17), LocalDate.of(2026, 9, 22), FlowIntensity.ABONDANT), // -> 44j (TROP_LONG)
-      CycleEntry(4L, LocalDate.of(2026, 10, 31), LocalDate.of(2026, 11, 4), FlowIntensity.MODERE) // en cours J29
+      CycleEntry(1L, LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 5), FlowIntensity.MODERE),
+      CycleEntry(2L, LocalDate.of(2026, 8, 19), LocalDate.of(2026, 8, 23), FlowIntensity.LEGER),
+      CycleEntry(3L, LocalDate.of(2026, 9, 17), LocalDate.of(2026, 9, 22), FlowIntensity.ABONDANT),
+      CycleEntry(4L, LocalDate.of(2026, 10, 31), LocalDate.of(2026, 11, 4), FlowIntensity.MODERE)
     )
 
     val summary = CycleAnalyzer.analyze(entries, today)
@@ -39,8 +42,9 @@ class CycleAnalyzerTest {
     assertEquals(18, summary.minLength)
     assertEquals(44, summary.maxLength)
     assertEquals(26, summary.variabilityDays)
+    assertEquals(29.0, summary.medianLength ?: 0.0, 0.01)
+    assertNull(summary.predictedWindow) // Dispersion > 10 j
 
-    // Reversed order (newest first)
     assertEquals(CycleStatus.EN_COURS, summary.computedCycles[0].status)
     assertEquals(CycleStatus.TROP_LONG, summary.computedCycles[1].status)
     assertEquals(44, summary.computedCycles[1].lengthDays)
@@ -54,7 +58,7 @@ class CycleAnalyzerTest {
   fun `flags ongoing cycle exceeding 35 days as trop long`() {
     val today = LocalDate.of(2026, 11, 28)
     val entries = listOf(
-      CycleEntry(1L, today.minusDays(40)) // Day 41
+      CycleEntry(1L, today.minusDays(40))
     )
 
     val summary = CycleAnalyzer.analyze(entries, today)
@@ -64,17 +68,61 @@ class CycleAnalyzerTest {
   }
 
   @Test
-  fun `respects custom cycle thresholds from settings`() {
+  fun `respects custom cycle thresholds and dynamic labels`() {
     val today = LocalDate.of(2026, 11, 28)
     val entries = listOf(
       CycleEntry(1L, LocalDate.of(2026, 9, 1)),
-      CycleEntry(2L, LocalDate.of(2026, 10, 9)) // 38 days
+      CycleEntry(2L, LocalDate.of(2026, 10, 9))
     )
 
     val defaultSummary = CycleAnalyzer.analyze(entries, today, minNormalDays = 21, maxNormalDays = 35)
     assertEquals(CycleStatus.TROP_LONG, defaultSummary.computedCycles[1].status)
+    assertEquals("Long (> 35 j)", defaultSummary.computedCycles[1].status.labelFor(21, 35))
 
     val customSummary = CycleAnalyzer.analyze(entries, today, minNormalDays = 21, maxNormalDays = 40)
     assertEquals(CycleStatus.NORMAL, customSummary.computedCycles[1].status)
+    assertEquals("Habituel (21-40 j)", customSummary.computedCycles[1].status.labelFor(21, 40))
+  }
+
+  @Test
+  fun `filters extreme outliers and manual exclusions from median and prediction`() {
+    val today = LocalDate.of(2026, 11, 28)
+    val entries = listOf(
+      CycleEntry(1L, LocalDate.of(2026, 4, 1)), // 125 j -> outlier auto (> 99 j)
+      CycleEntry(2L, LocalDate.of(2026, 8, 4)), // 30 j
+      CycleEntry(3L, LocalDate.of(2026, 9, 3)), // 33 j
+      CycleEntry(4L, LocalDate.of(2026, 10, 6)), // 28 j
+      CycleEntry(5L, LocalDate.of(2026, 11, 3)) // J26 en cours
+    )
+
+    val summary = CycleAnalyzer.analyze(entries, today)
+    assertEquals(3, summary.validStatsCount)
+    assertEquals(30.0, summary.medianLength ?: 0.0, 0.01)
+    assertEquals(28, summary.minLength)
+    assertEquals(33, summary.maxLength)
+    assertTrue(summary.hasProlongedCycleOver90Days)
+    assertTrue(summary.computedCycles.last().isOutlierExcluded)
+    assertNotNull(summary.predictedWindow)
+    val window = summary.predictedWindow!!
+    assertEquals(LocalDate.of(2026, 11, 3).plusDays(30), window.centerDate)
+  }
+
+  @Test
+  fun `detects close starts and ESHRE under 8 cycles per year`() {
+    val today = LocalDate.of(2026, 11, 28)
+    val entries = listOf(
+      CycleEntry(1L, today.minusDays(345)),
+      CycleEntry(2L, today.minusDays(285)),
+      CycleEntry(3L, today.minusDays(220)),
+      CycleEntry(4L, today.minusDays(155)),
+      CycleEntry(5L, today.minusDays(80)),
+      CycleEntry(6L, today.minusDays(18))
+    )
+
+    val summary = CycleAnalyzer.analyze(entries, today)
+    assertTrue(summary.hasOligomenorrheaTrend)
+    assertEquals(6, summary.cyclesLast12Months)
+    assertTrue(CycleAnalyzer.isCloseToExistingStart(today.minusDays(10), entries))
+    assertFalse(CycleAnalyzer.isCloseToExistingStart(today, entries))
   }
 }

@@ -40,10 +40,11 @@ import java.time.LocalDate
 
 private val sampleToday = LocalDate.of(2026, 11, 28)
 
+// Historique réaliste : 3 cycles valides (31 j, 29 j, 33 j) + cycle courant J26 -> fenêtre estimée calculable
 private val sampleCycles = listOf(
-  CycleEntry(1L, sampleToday.minusDays(116), sampleToday.minusDays(112), FlowIntensity.MODERE, ""),
-  CycleEntry(2L, sampleToday.minusDays(97), sampleToday.minusDays(93), FlowIntensity.LEGER, ""),
-  CycleEntry(3L, sampleToday.minusDays(68), sampleToday.minusDays(63), FlowIntensity.ABONDANT, "Fatigue importante"),
+  CycleEntry(1L, sampleToday.minusDays(118), sampleToday.minusDays(114), FlowIntensity.MODERE, ""),
+  CycleEntry(2L, sampleToday.minusDays(87), sampleToday.minusDays(83), FlowIntensity.LEGER, ""),
+  CycleEntry(3L, sampleToday.minusDays(58), sampleToday.minusDays(53), FlowIntensity.ABONDANT, "Fatigue importante"),
   CycleEntry(4L, sampleToday.minusDays(25), sampleToday.minusDays(21), FlowIntensity.MODERE, "")
 )
 
@@ -238,7 +239,7 @@ private val sampleRecipes = listOf(
   )
 )
 
-@Preview(name = "Cycle Rose Poudre", showBackground = true, widthDp = 390, heightDp = 844)
+@Preview(name = "Cycle Rose Poudre", showBackground = true, widthDp = 390, heightDp = 920)
 @Composable
 fun CycleScreenRosePreview() {
   MelisseTheme(palette = AppThemePalette.ROSE_POUDRE, darkTheme = false) {
@@ -248,7 +249,7 @@ fun CycleScreenRosePreview() {
         journalDates = sampleCheckIns.keys,
         minNormalDays = 21,
         maxNormalDays = 35,
-        onSaveCycle = { _, _, _, _, _ -> },
+        onSaveCycle = { _, _, _, _, _, _ -> },
         onDeleteCycle = {},
         onExportSummary = {},
         onOpenSettings = {},
@@ -258,37 +259,21 @@ fun CycleScreenRosePreview() {
   }
 }
 
-@Preview(name = "Cycle Botanique", showBackground = true, widthDp = 390, heightDp = 844)
+@Preview(name = "Cycle Palette Perso", showBackground = true, widthDp = 390, heightDp = 920)
 @Composable
-fun CycleScreenBotaniquePreview() {
-  MelisseTheme(palette = AppThemePalette.BOTANIQUE, darkTheme = false) {
+fun CycleScreenCustomPalettePreview() {
+  MelisseTheme(
+    palette = AppThemePalette.PERSONNALISEE,
+    customSeedArgb = 0xFF286E78.toInt(),
+    darkTheme = false
+  ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       CycleScreen(
         summary = CycleAnalyzer.analyze(sampleCycles, sampleToday),
         journalDates = sampleCheckIns.keys,
         minNormalDays = 21,
         maxNormalDays = 35,
-        onSaveCycle = { _, _, _, _, _ -> },
-        onDeleteCycle = {},
-        onExportSummary = {},
-        onOpenSettings = {},
-        today = sampleToday
-      )
-    }
-  }
-}
-
-@Preview(name = "Cycle Peche Miel", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-fun CycleScreenPechePreview() {
-  MelisseTheme(palette = AppThemePalette.PECHE_MIEL, darkTheme = false) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-      CycleScreen(
-        summary = CycleAnalyzer.analyze(sampleCycles, sampleToday),
-        journalDates = sampleCheckIns.keys,
-        minNormalDays = 21,
-        maxNormalDays = 35,
-        onSaveCycle = { _, _, _, _, _ -> },
+        onSaveCycle = { _, _, _, _, _, _ -> },
         onDeleteCycle = {},
         onExportSummary = {},
         onOpenSettings = {},
@@ -302,7 +287,7 @@ fun CycleScreenPechePreview() {
   name = "Cycle Dark",
   showBackground = true,
   widthDp = 390,
-  heightDp = 844,
+  heightDp = 920,
   uiMode = Configuration.UI_MODE_NIGHT_YES
 )
 @Composable
@@ -314,7 +299,7 @@ fun CycleScreenDarkPreview() {
         journalDates = sampleCheckIns.keys,
         minNormalDays = 21,
         maxNormalDays = 35,
-        onSaveCycle = { _, _, _, _, _ -> },
+        onSaveCycle = { _, _, _, _, _, _ -> },
         onDeleteCycle = {},
         onExportSummary = {},
         onOpenSettings = {},
@@ -442,17 +427,18 @@ fun MealsScreenPreview() {
   }
 }
 
-@Preview(name = "Parametres", showBackground = true, widthDp = 390, heightDp = 844)
+@Preview(name = "Parametres", showBackground = true, widthDp = 390, heightDp = 1140)
 @Composable
 fun SettingsScreenPreview() {
   MelisseTheme(palette = AppThemePalette.ROSE_POUDRE, darkTheme = false) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       SettingsScreen(
         settings = AppSettings(
-          palette = AppThemePalette.ROSE_POUDRE,
+          palette = AppThemePalette.PERSONNALISEE,
           themeMode = ThemeModePreference.SYSTEME,
           minNormalCycleDays = 21,
-          maxNormalCycleDays = 35
+          maxNormalCycleDays = 35,
+          customSeedArgb = 0xFFB85A7A.toInt()
         ),
         cyclesCount = 4,
         checkInsCount = 12,
@@ -462,7 +448,8 @@ fun SettingsScreenPreview() {
         onSelectThemeMode = {},
         onUpdateCycleBounds = { _, _ -> },
         onShareMedicalSummary = {},
-        onBack = {}
+        onBack = {},
+        onSelectCustomSeedColor = {}
       )
     }
   }

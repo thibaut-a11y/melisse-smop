@@ -24,7 +24,8 @@ class MainActivity : ComponentActivity() {
       val settings by viewModel.settings.collectAsStateWithLifecycle()
       MelisseTheme(
         palette = settings.palette,
-        themeMode = settings.themeMode
+        themeMode = settings.themeMode,
+        customSeedArgb = settings.customSeedArgb
       ) {
         Surface(
           modifier = Modifier.fillMaxSize(),

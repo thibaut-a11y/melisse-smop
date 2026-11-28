@@ -9,9 +9,10 @@ enum class AppThemePalette(
   CORAIL_SAUGE("Corail et Sauge", "Terracotta douce et sauge"),
   LAVANDE("Brume Lavande", "Lavande velours et sarcelle"),
   OCEAN("Océan Minéral", "Bleu pétrole et framboise"),
-  PECHE_MIEL("Pêche et Miel", "Abricot doux et feuille d'olive"),
+  PECHE_MIEL("Pêche et Miel", "Pétale champagne et feuille d'olive"),
   CERISE_LIN("Cerise et Lin", "Bordeaux doux et lin chaud"),
-  FORET_NORDIQUE("Forêt Nordique", "Pin profond et cuivre doux")
+  FORET_NORDIQUE("Forêt Nordique", "Pin profond et sarcelle douce"),
+  PERSONNALISEE("Ma palette", "Créée depuis votre couleur")
 }
 
 enum class ThemeModePreference(val label: String) {
@@ -24,5 +25,6 @@ data class AppSettings(
   val palette: AppThemePalette = AppThemePalette.ROSE_POUDRE,
   val themeMode: ThemeModePreference = ThemeModePreference.SYSTEME,
   val minNormalCycleDays: Int = 21,
-  val maxNormalCycleDays: Int = 35
+  val maxNormalCycleDays: Int = 35,
+  val customSeedArgb: Int = 0xFF9B4F78.toInt()
 )
