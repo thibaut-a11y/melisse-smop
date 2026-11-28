@@ -1,0 +1,118 @@
+package com.melisse.smop.data
+
+import android.content.Context
+import com.melisse.smop.data.local.AssetCatalogLoader
+import com.melisse.smop.data.local.MelisseDatabaseHelper
+import com.melisse.smop.data.remote.OpenFoodFactsClient
+import com.melisse.smop.domain.model.CycleEntry
+import com.melisse.smop.domain.model.DailyCheckIn
+import com.melisse.smop.domain.model.FoodItem
+import com.melisse.smop.domain.model.OffSearchHit
+import com.melisse.smop.domain.model.PredefinedSymptoms
+import com.melisse.smop.domain.model.RecipeItem
+import com.melisse.smop.domain.model.ScannedProduct
+import com.melisse.smop.domain.model.SymptomCategory
+import com.melisse.smop.domain.model.SymptomDefinition
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class MelisseRepository(context: Context) {
+  private val appContext = context.applicationContext
+  private val db = MelisseDatabaseHelper(appContext)
+  private val offClient = OpenFoodFactsClient()
+  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+  private val _cycles = MutableStateFlow<List<CycleEntry>>(emptyList())
+  val cycles: StateFlow<List<CycleEntry>> = _cycles.asStateFlow()
+
+  private val _checkIns = MutableStateFlow<List<DailyCheckIn>>(emptyList())
+  val checkIns: StateFlow<List<DailyCheckIn>> = _checkIns.asStateFlow()
+
+  private val _symptomsCatalog = MutableStateFlow(PredefinedSymptoms.all)
+  val symptomsCatalog: StateFlow<List<SymptomDefinition>> = _symptomsCatalog.asStateFlow()
+
+  private val _scanHistory = MutableStateFlow<List<ScannedProduct>>(emptyList())
+  val scanHistory: StateFlow<List<ScannedProduct>> = _scanHistory.asStateFlow()
+
+  private val _favoriteRecipeIds = MutableStateFlow<Set<String>>(emptySet())
+  val favoriteRecipeIds: StateFlow<Set<String>> = _favoriteRecipeIds.asStateFlow()
+
+  private val _foods = MutableStateFlow<List<FoodItem>>(emptyList())
+  val foods: StateFlow<List<FoodItem>> = _foods.asStateFlow()
+
+  private val _recipes = MutableStateFlow<List<RecipeItem>>(emptyList())
+  val recipes: StateFlow<List<RecipeItem>> = _recipes.asStateFlow()
+
+  init {
+    scope.launch {
+      _foods.value = AssetCatalogLoader.loadFoods(appContext)
+      _recipes.value = AssetCatalogLoader.loadRecipes(appContext)
+      reloadUserState()
+    }
+  }
+
+  private fun reloadUserState() {
+    _cycles.value = db.getAllCycles()
+    _checkIns.value = db.getAllCheckIns()
+    _scanHistory.value = db.getScanHistory()
+    _favoriteRecipeIds.value = db.getFavoriteRecipeIds()
+    val custom = db.getCustomSymptoms()
+    _symptomsCatalog.value = (PredefinedSymptoms.all + custom).distinctBy { it.name.lowercase() }
+  }
+
+  suspend fun saveCycle(entry: CycleEntry) = withContext(Dispatchers.IO) {
+    db.upsertCycle(entry)
+    _cycles.value = db.getAllCycles()
+  }
+
+  suspend fun deleteCycle(id: Long) = withContext(Dispatchers.IO) {
+    db.deleteCycle(id)
+    _cycles.value = db.getAllCycles()
+  }
+
+  suspend fun saveCheckIn(checkIn: DailyCheckIn) = withContext(Dispatchers.IO) {
+    db.upsertCheckIn(checkIn)
+    _checkIns.value = db.getAllCheckIns()
+  }
+
+  suspend fun addCustomSymptom(name: String, category: SymptomCategory) = withContext(Dispatchers.IO) {
+    val trimmed = name.trim()
+    if (trimmed.isNotEmpty()) {
+      db.addCustomSymptom(SymptomDefinition(trimmed, category))
+      val custom = db.getCustomSymptoms()
+      _symptomsCatalog.value = (PredefinedSymptoms.all + custom).distinctBy { it.name.lowercase() }
+    }
+  }
+
+  suspend fun toggleRecipeFavorite(recipeId: String) = withContext(Dispatchers.IO) {
+    val currentlyFav = _favoriteRecipeIds.value.contains(recipeId)
+    db.setRecipeFavorite(recipeId, !currentlyFav)
+    _favoriteRecipeIds.value = db.getFavoriteRecipeIds()
+  }
+
+  suspend fun fetchAndStoreBarcode(barcode: String): Result<ScannedProduct?> {
+    val result = offClient.fetchProductByBarcode(barcode)
+    val product = result.getOrNull()
+    if (product != null) {
+      withContext(Dispatchers.IO) {
+        db.upsertScannedProduct(product)
+        _scanHistory.value = db.getScanHistory()
+      }
+    }
+    return result
+  }
+
+  suspend fun deleteScanHistory(barcode: String) = withContext(Dispatchers.IO) {
+    db.deleteScanHistoryItem(barcode)
+    _scanHistory.value = db.getScanHistory()
+  }
+
+  suspend fun searchOpenFoodFacts(query: String): Result<List<OffSearchHit>> =
+    offClient.searchProducts(query)
+}
