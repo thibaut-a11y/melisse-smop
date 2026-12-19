@@ -4,6 +4,7 @@ import com.melisse.smop.domain.model.ComputedCycle
 import com.melisse.smop.domain.model.CycleEntry
 import com.melisse.smop.domain.model.CycleStatus
 import com.melisse.smop.domain.model.CycleSummary
+import com.melisse.smop.domain.model.DailyFlowEntry
 import com.melisse.smop.domain.model.PredictedPeriodWindow
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -21,6 +22,69 @@ object CycleAnalyzer {
   const val MIN_CYCLES_FOR_PREDICTION = 3
   const val RECENT_WINDOW_SIZE = 6
   const val MAX_STD_DEV_FOR_PREDICTION = 10.0
+  const val MAX_SAME_PERIOD_GAP_DAYS = 2L
+
+  fun deriveCyclesFromDailyFlows(
+    dailyFlows: List<DailyFlowEntry>,
+    excludedStartDates: Set<LocalDate> = emptySet()
+  ): List<CycleEntry> {
+    if (dailyFlows.isEmpty()) return emptyList()
+    val sorted = dailyFlows
+      .associateBy { it.date }
+      .values
+      .sortedBy { it.date }
+
+    val clusters = mutableListOf<MutableList<DailyFlowEntry>>()
+    sorted.forEach { entry ->
+      val currentCluster = clusters.lastOrNull()
+      if (currentCluster == null) {
+        clusters += mutableListOf(entry)
+      } else {
+        val gap = ChronoUnit.DAYS.between(currentCluster.last().date, entry.date)
+        if (gap <= MAX_SAME_PERIOD_GAP_DAYS) {
+          currentCluster += entry
+        } else {
+          clusters += mutableListOf(entry)
+        }
+      }
+    }
+
+    return clusters.map { group ->
+      val startDate = group.first().date
+      val endDate = group.last().date
+      val maxFlow = group.maxBy { it.flow.level }.flow
+      val mergedNote = group
+        .mapNotNull { it.note.trim().takeIf { text -> text.isNotEmpty() } }
+        .distinct()
+        .joinToString(" · ")
+      CycleEntry(
+        id = startDate.toEpochDay(),
+        startDate = startDate,
+        endDate = endDate,
+        flow = maxFlow,
+        note = mergedNote,
+        excludeFromStats = excludedStartDates.contains(startDate),
+        flowDaysCount = group.size
+      )
+    }
+  }
+
+  fun analyzeDailyFlows(
+    dailyFlows: List<DailyFlowEntry>,
+    excludedStartDates: Set<LocalDate> = emptySet(),
+    today: LocalDate = LocalDate.now(),
+    minNormalDays: Int = MIN_NORMAL_DAYS,
+    maxNormalDays: Int = MAX_NORMAL_DAYS
+  ): CycleSummary {
+    val entries = deriveCyclesFromDailyFlows(dailyFlows, excludedStartDates)
+    val summary = analyze(
+      entries = entries,
+      today = today,
+      minNormalDays = minNormalDays,
+      maxNormalDays = maxNormalDays
+    )
+    return summary.copy(isPeriodActiveToday = dailyFlows.any { it.date == today })
+  }
 
   fun classifyLength(
     lengthDays: Int,

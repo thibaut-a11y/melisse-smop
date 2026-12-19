@@ -26,5 +26,8 @@ data class AppSettings(
   val themeMode: ThemeModePreference = ThemeModePreference.SYSTEME,
   val minNormalCycleDays: Int = 21,
   val maxNormalCycleDays: Int = 35,
-  val customSeedArgb: Int = 0xFF9B4F78.toInt()
+  val customSeedArgb: Int = 0xFF9B4F78.toInt(),
+  val dailyReminderEnabled: Boolean = true,
+  val dailyReminderHour: Int = 20,
+  val dailyReminderMinute: Int = 0
 )

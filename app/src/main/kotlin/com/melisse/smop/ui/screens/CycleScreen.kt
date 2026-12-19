@@ -65,17 +65,20 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.melisse.smop.domain.logic.CycleAnalyzer
 import com.melisse.smop.domain.model.ComputedCycle
 import com.melisse.smop.domain.model.CycleEntry
 import com.melisse.smop.domain.model.CycleStatus
 import com.melisse.smop.domain.model.CycleSummary
+import com.melisse.smop.domain.model.DailyFlowEntry
 import com.melisse.smop.domain.model.FlowIntensity
 import com.melisse.smop.ui.components.CycleDialCanvas
+import com.melisse.smop.ui.components.DailyFlowGrid
+import com.melisse.smop.ui.components.DailyFlowSelectorCard
 import com.melisse.smop.ui.components.EmptyStateCard
 import com.melisse.smop.ui.components.MelisseCard
 import com.melisse.smop.ui.components.SectionHeader
@@ -98,30 +101,27 @@ private val cycleWeekLetters = listOf("L", "M", "M", "J", "V", "S", "D")
 @Composable
 fun CycleScreen(
   summary: CycleSummary,
+  dailyFlowsByDate: Map<LocalDate, DailyFlowEntry>,
   journalDates: Set<LocalDate>,
   minNormalDays: Int,
   maxNormalDays: Int,
-  onSaveCycle: (Long, LocalDate, LocalDate?, FlowIntensity, String, Boolean) -> Unit,
-  onDeleteCycle: (Long) -> Unit,
+  onSetDailyFlow: (LocalDate, FlowIntensity?, String?) -> Unit,
+  onDeleteCyclePeriod: (LocalDate, LocalDate) -> Unit,
+  onToggleCycleExcluded: (LocalDate, Boolean) -> Unit,
   onExportSummary: () -> Unit,
   onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
   onOpenJournal: () -> Unit = {},
   today: LocalDate = LocalDate.now()
 ) {
-  var editingEntry by remember { mutableStateOf<CycleEntry?>(null) }
-  var showLogSheet by remember { mutableStateOf(false) }
-  var prefillStartDate by remember { mutableStateOf(today) }
+  var showFlowSheet by remember { mutableStateOf(false) }
+  var selectedFlowDate by remember { mutableStateOf(today) }
   var visibleMonth by remember { mutableStateOf(YearMonth.from(today)) }
   var cyclePendingDelete by remember { mutableStateOf<CycleEntry?>(null) }
 
   val smopColors = LocalSmopColors.current
-  val existingEntries = remember(summary.computedCycles) {
-    summary.computedCycles.map { it.entry }
-  }
-  val periodDates = remember(existingEntries, today) {
-    buildPeriodDaysSet(existingEntries, today)
-  }
+  val periodDates = remember(dailyFlowsByDate) { dailyFlowsByDate.keys }
+  val todayFlow = dailyFlowsByDate[today]?.flow
 
   LazyColumn(
     modifier = modifier.fillMaxSize(),
@@ -135,18 +135,24 @@ fun CycleScreen(
           EmptyStateCard(
             icon = Icons.Outlined.CalendarMonth,
             title = "Commencer votre suivi",
-            description = "Enregistrez la date de début de vos dernières règles pour suivre la durée de vos cycles.",
-            actionLabel = "Enregistrer mes règles",
+            description = "Indiquez simplement votre flux les jours où vous avez vos règles. Dès que vous ne renseignez plus de flux, la période se termine automatiquement.",
+            actionLabel = "Choisir une autre date",
             onAction = {
-              editingEntry = null
-              prefillStartDate = today
-              showLogSheet = true
+              selectedFlowDate = today
+              showFlowSheet = true
             }
+          )
+          DailyFlowSelectorCard(
+            title = "Flux d'aujourd'hui",
+            subtitle = "Un flux renseigné indique un jour de règles",
+            selectedFlow = todayFlow,
+            onSelectFlow = { flow -> onSetDailyFlow(today, flow, null) }
           )
         }
       } else {
         CycleHeroSection(
           summary = summary,
+          dailyFlowsByDate = dailyFlowsByDate,
           periodDates = periodDates,
           journalDates = journalDates,
           minNormalDays = minNormalDays,
@@ -155,29 +161,33 @@ fun CycleScreen(
           onExportSummary = onExportSummary,
           onOpenSettings = onOpenSettings,
           onLogNew = {
-            editingEntry = null
-            prefillStartDate = today
-            showLogSheet = true
+            selectedFlowDate = today
+            showFlowSheet = true
           },
           onDayClick = { clickedDate ->
-            val existing = summary.computedCycles.firstOrNull { c ->
-              val end = c.entry.endDate ?: c.entry.startDate
-              !clickedDate.isBefore(c.entry.startDate) && !clickedDate.isAfter(end)
-            }?.entry
-            if (existing != null) {
-              editingEntry = existing
-              prefillStartDate = existing.startDate
-            } else {
-              editingEntry = null
-              prefillStartDate = clickedDate
+            if (!clickedDate.isAfter(today)) {
+              selectedFlowDate = clickedDate
+              showFlowSheet = true
             }
-            showLogSheet = true
           }
         )
       }
     }
 
     if (summary.computedCycles.isNotEmpty()) {
+      item {
+        DailyFlowSelectorCard(
+          title = "Flux d'aujourd'hui",
+          subtitle = if (todayFlow != null) {
+            "Règles notées · ${todayFlow.label}"
+          } else {
+            "Aucun flux noté aujourd'hui"
+          },
+          selectedFlow = todayFlow,
+          onSelectFlow = { flow -> onSetDailyFlow(today, flow, null) }
+        )
+      }
+
       item {
         PastelStatsAndJournalSection(
           summary = summary,
@@ -208,23 +218,15 @@ fun CycleScreen(
       CycleMonthCalendarCard(
         month = visibleMonth,
         today = today,
-        periodDates = periodDates,
+        dailyFlowsByDate = dailyFlowsByDate,
         journalDates = journalDates,
         onPrevMonth = { visibleMonth = visibleMonth.minusMonths(1) },
         onNextMonth = { visibleMonth = visibleMonth.plusMonths(1) },
         onDayClick = { clickedDate ->
-          val existing = summary.computedCycles.firstOrNull { c ->
-            val end = c.entry.endDate ?: c.entry.startDate
-            !clickedDate.isBefore(c.entry.startDate) && !clickedDate.isAfter(end)
-          }?.entry
-          if (existing != null) {
-            editingEntry = existing
-            prefillStartDate = existing.startDate
-          } else {
-            editingEntry = null
-            prefillStartDate = clickedDate
+          if (!clickedDate.isAfter(today)) {
+            selectedFlowDate = clickedDate
+            showFlowSheet = true
           }
-          showLogSheet = true
         }
       )
     }
@@ -247,9 +249,11 @@ fun CycleScreen(
           cycleShortColor = smopColors.cycleShort,
           cycleLongColor = smopColors.cycleLong,
           onEdit = {
-            editingEntry = computed.entry
-            prefillStartDate = computed.entry.startDate
-            showLogSheet = true
+            selectedFlowDate = computed.entry.startDate
+            showFlowSheet = true
+          },
+          onToggleExclude = {
+            onToggleCycleExcluded(computed.entry.startDate, !computed.entry.excludeFromStats)
           },
           onDelete = { cyclePendingDelete = computed.entry }
         )
@@ -257,29 +261,34 @@ fun CycleScreen(
     }
   }
 
-  if (showLogSheet) {
-    LogCycleSheet(
-      initialEntry = editingEntry,
-      defaultStartDate = prefillStartDate,
-      existingEntries = existingEntries,
+  if (showFlowSheet) {
+    DailyFlowSheet(
+      initialDate = selectedFlowDate,
+      dailyFlowsByDate = dailyFlowsByDate,
       today = today,
-      onDismiss = { showLogSheet = false },
-      onSave = { start, end, flow, note, exclude ->
-        onSaveCycle(editingEntry?.id ?: 0L, start, end, flow, note, exclude)
-        showLogSheet = false
+      onDismiss = { showFlowSheet = false },
+      onSave = { date, flow, note ->
+        onSetDailyFlow(date, flow, note)
+        showFlowSheet = false
       }
     )
   }
 
   cyclePendingDelete?.let { entry ->
+    val end = entry.endDate ?: entry.startDate
+    val rangeLabel = if (end == entry.startDate) {
+      "du ${entry.startDate.format(frShortDate)}"
+    } else {
+      "du ${entry.startDate.format(frShortDate)} au ${end.format(frShortDate)}"
+    }
     AlertDialog(
       onDismissRequest = { cyclePendingDelete = null },
-      title = { Text("Supprimer ce cycle ?") },
-      text = { Text("Le cycle débuté le ${entry.startDate.format(frShortDate)} sera retiré de votre historique.") },
+      title = { Text("Supprimer les flux de cet épisode ?") },
+      text = { Text("Les flux enregistrés $rangeLabel seront retirés de votre historique.") },
       confirmButton = {
         TextButton(
           onClick = {
-            onDeleteCycle(entry.id)
+            onDeleteCyclePeriod(entry.startDate, end)
             cyclePendingDelete = null
           }
         ) {
@@ -341,6 +350,7 @@ private fun CycleTopBar(
 @Composable
 private fun CycleHeroSection(
   summary: CycleSummary,
+  dailyFlowsByDate: Map<LocalDate, DailyFlowEntry>,
   periodDates: Set<LocalDate>,
   journalDates: Set<LocalDate>,
   minNormalDays: Int,
@@ -354,9 +364,12 @@ private fun CycleHeroSection(
   val smop = LocalSmopColors.current
   val latestEntry = summary.computedCycles.firstOrNull()?.entry
   val periodDays = latestEntry?.let { entry ->
-    val end = entry.endDate ?: minOf(today, entry.startDate.plusDays(4))
-    (ChronoUnit.DAYS.between(entry.startDate, end).toInt() + 1).coerceIn(1, 10)
-  } ?: 4
+    entry.flowDaysCount ?: run {
+      val end = entry.endDate ?: minOf(today, entry.startDate.plusDays(3))
+      (ChronoUnit.DAYS.between(entry.startDate, end).toInt() + 1).coerceIn(1, 10)
+    }
+  } ?: 1
+  val todayFlow = dailyFlowsByDate[today]?.flow
 
   val periodButtonBg = smop.cyclePeriod
   val periodButtonFg = if (periodButtonBg == MaterialTheme.colorScheme.primary) {
@@ -475,6 +488,22 @@ private fun CycleHeroSection(
           status = summary.currentStatus ?: CycleStatus.EN_COURS
         )
 
+        if (summary.isPeriodActiveToday && todayFlow != null) {
+          Spacer(Modifier.height(8.dp))
+          Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = smop.cardTintRose
+          ) {
+            Text(
+              text = "Règles en cours · Flux ${todayFlow.label.lowercase(Locale.FRANCE)}",
+              style = MaterialTheme.typography.labelMedium,
+              fontWeight = FontWeight.SemiBold,
+              color = smop.onCardTintRose,
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+            )
+          }
+        }
+
         Spacer(Modifier.height(8.dp))
 
         Row(
@@ -500,7 +529,7 @@ private fun CycleHeroSection(
           Icon(Icons.Outlined.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(Modifier.width(8.dp))
           Text(
-            text = "Enregistrer mes règles",
+            text = "Noter mon flux",
             style = MaterialTheme.typography.labelLarge
           )
         }
@@ -854,7 +883,7 @@ private fun CycleLengthComparisonCard(
 private fun CycleMonthCalendarCard(
   month: YearMonth,
   today: LocalDate,
-  periodDates: Set<LocalDate>,
+  dailyFlowsByDate: Map<LocalDate, DailyFlowEntry>,
   journalDates: Set<LocalDate>,
   onPrevMonth: () -> Unit,
   onNextMonth: () -> Unit,
@@ -913,9 +942,18 @@ private fun CycleMonthCalendarCard(
             val dayNum = cellIndex - leadingEmpty + 1
             if (dayNum in 1..daysInMonth) {
               val date = month.atDay(dayNum)
-              val isPeriod = periodDates.contains(date)
+              val flowEntry = dailyFlowsByDate[date]
+              val isPeriod = flowEntry != null
               val isJournaled = journalDates.contains(date)
               val isToday = date == today
+              val isFuture = date.isAfter(today)
+              val periodCellBg = when (flowEntry?.flow) {
+                FlowIntensity.LEGER -> lerp(MaterialTheme.colorScheme.surface, smop.cardTintRose, 0.50f)
+                FlowIntensity.NORMAL -> smop.cardTintRose
+                FlowIntensity.ABONDANT -> lerp(smop.cardTintRose, smop.cyclePeriod, 0.18f)
+                FlowIntensity.TRES_ABONDANT -> lerp(smop.cardTintRose, smop.cyclePeriod, 0.32f)
+                null -> Color.Transparent
+              }
 
               Box(
                 modifier = Modifier
@@ -925,12 +963,19 @@ private fun CycleMonthCalendarCard(
                   .clip(CircleShape)
                   .background(
                     when {
-                      isPeriod -> smop.cardTintRose
+                      isPeriod -> periodCellBg
                       isToday -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                       else -> Color.Transparent
                     }
                   )
-                  .clickable { onDayClick(date) },
+                  .then(
+                    if (isToday && !isPeriod) {
+                      Modifier.border(1.dp, smop.cyclePeriod.copy(alpha = 0.5f), CircleShape)
+                    } else {
+                      Modifier
+                    }
+                  )
+                  .clickable(enabled = !isFuture) { onDayClick(date) },
                 contentAlignment = Alignment.Center
               ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -941,6 +986,7 @@ private fun CycleMonthCalendarCard(
                     color = when {
                       isPeriod -> smop.onCardTintRose
                       isToday -> MaterialTheme.colorScheme.onPrimaryContainer
+                      isFuture -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
                       else -> MaterialTheme.colorScheme.onSurface
                     }
                   )
@@ -1006,6 +1052,7 @@ private fun CycleHistoryRow(
   cycleShortColor: Color,
   cycleLongColor: Color,
   onEdit: () -> Unit,
+  onToggleExclude: () -> Unit,
   onDelete: () -> Unit
 ) {
   val entry = computed.entry
@@ -1015,10 +1062,18 @@ private fun CycleHistoryRow(
     CycleStatus.TROP_LONG -> cycleLongColor
     CycleStatus.EN_COURS -> MaterialTheme.colorScheme.tertiary
   }
-  val periodDurationText = entry.endDate?.let { end ->
-    val d = (ChronoUnit.DAYS.between(entry.startDate, end).toInt() + 1).coerceAtLeast(1)
-    "$d j de règles"
-  } ?: "Fin non précisée"
+  val endDate = entry.endDate ?: entry.startDate
+  val titleText = if (endDate == entry.startDate) {
+    "Le ${entry.startDate.format(frShortDate)}"
+  } else {
+    "Du ${entry.startDate.format(frDayMonth)} au ${endDate.format(frShortDate)}"
+  }
+  val daysCount = entry.flowDaysCount ?: (ChronoUnit.DAYS.between(entry.startDate, endDate).toInt() + 1).coerceAtLeast(1)
+  val flowSummary = if (daysCount > 1) {
+    "$daysCount j de règles · Flux max : ${entry.flow.label.lowercase(Locale.FRANCE)}"
+  } else {
+    "1 j de règles · Flux : ${entry.flow.label.lowercase(Locale.FRANCE)}"
+  }
 
   MelisseCard(modifier = Modifier.fillMaxWidth()) {
     Row(
@@ -1030,38 +1085,20 @@ private fun CycleHistoryRow(
       Box(
         modifier = Modifier
           .width(4.dp)
-          .height(44.dp)
+          .height(50.dp)
           .clip(RoundedCornerShape(999.dp))
           .background(badgeColor)
       )
       Spacer(Modifier.width(12.dp))
       Column(modifier = Modifier.weight(1f)) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-          Text(
-            text = "Début le ${entry.startDate.format(frShortDate)}",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface
-          )
-          if (computed.isOutlierExcluded) {
-            Surface(
-              shape = RoundedCornerShape(999.dp),
-              color = MaterialTheme.colorScheme.surfaceContainerHigh
-            ) {
-              Text(
-                text = "Exclu stats",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-              )
-            }
-          }
-        }
+        Text(
+          text = titleText,
+          style = MaterialTheme.typography.titleSmall,
+          color = MaterialTheme.colorScheme.onSurface
+        )
         Spacer(Modifier.height(2.dp))
         Text(
-          text = "$periodDurationText · Flux ${entry.flow.label.lowercase(Locale.FRANCE)}",
+          text = flowSummary,
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -1074,22 +1111,41 @@ private fun CycleHistoryRow(
           )
         }
         Spacer(Modifier.height(6.dp))
-        val statusLabel = computed.status.labelFor(minNormalDays, maxNormalDays)
-        val lengthStr = computed.lengthDays?.let { "$it jours · $statusLabel" }
-          ?: "Cycle en cours (J${(ChronoUnit.DAYS.between(entry.startDate, today).toInt() + 1).coerceAtLeast(1)})"
-        Text(
-          text = lengthStr,
-          style = MaterialTheme.typography.labelMedium,
-          color = badgeColor
-        )
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+          val statusLabel = computed.status.labelFor(minNormalDays, maxNormalDays)
+          val lengthStr = computed.lengthDays?.let { "$it j · $statusLabel" }
+            ?: "En cours (J${(ChronoUnit.DAYS.between(entry.startDate, today).toInt() + 1).coerceAtLeast(1)})"
+          Text(
+            text = lengthStr,
+            style = MaterialTheme.typography.labelMedium,
+            color = badgeColor,
+            modifier = Modifier.weight(1f, fill = false)
+          )
+          Surface(
+            onClick = onToggleExclude,
+            shape = RoundedCornerShape(999.dp),
+            color = if (computed.isOutlierExcluded) MaterialTheme.colorScheme.surfaceContainerHigh
+            else MaterialTheme.colorScheme.surfaceContainerLow
+          ) {
+            Text(
+              text = if (computed.isOutlierExcluded) "Exclu stats" else "Inclus stats",
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            )
+          }
+        }
       }
-      IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
-        Icon(Icons.Outlined.Edit, contentDescription = "Modifier ce cycle")
+      IconButton(onClick = onEdit, modifier = Modifier.size(44.dp)) {
+        Icon(Icons.Outlined.Edit, contentDescription = "Modifier les flux")
       }
-      IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
+      IconButton(onClick = onDelete, modifier = Modifier.size(44.dp)) {
         Icon(
           Icons.Outlined.DeleteOutline,
-          contentDescription = "Supprimer ce cycle",
+          contentDescription = "Supprimer cet épisode",
           tint = MaterialTheme.colorScheme.error
         )
       }
@@ -1099,31 +1155,21 @@ private fun CycleHistoryRow(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LogCycleSheet(
-  initialEntry: CycleEntry?,
-  defaultStartDate: LocalDate,
-  existingEntries: List<CycleEntry>,
+private fun DailyFlowSheet(
+  initialDate: LocalDate,
+  dailyFlowsByDate: Map<LocalDate, DailyFlowEntry>,
   today: LocalDate,
   onDismiss: () -> Unit,
-  onSave: (LocalDate, LocalDate?, FlowIntensity, String, Boolean) -> Unit
+  onSave: (LocalDate, FlowIntensity?, String?) -> Unit
 ) {
-  val smop = LocalSmopColors.current
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-  var startDate by remember { mutableStateOf(initialEntry?.startDate ?: defaultStartDate) }
-  var hasEndDate by remember { mutableStateOf(initialEntry?.endDate != null) }
-  var endDate by remember { mutableStateOf(initialEntry?.endDate ?: defaultStartDate.plusDays(4)) }
-  var flow by remember { mutableStateOf(initialEntry?.flow ?: FlowIntensity.MODERE) }
-  var note by remember { mutableStateOf(initialEntry?.note ?: "") }
-  var excludeFromStats by remember { mutableStateOf(initialEntry?.excludeFromStats ?: false) }
-
-  val isCloseToAnother = remember(startDate, existingEntries, initialEntry) {
-    CycleAnalyzer.isCloseToExistingStart(startDate, existingEntries, initialEntry?.id ?: 0L)
+  var selectedDate by remember(initialDate) { mutableStateOf(initialDate) }
+  var selectedFlow by remember(selectedDate, dailyFlowsByDate) {
+    mutableStateOf(dailyFlowsByDate[selectedDate]?.flow)
   }
-
-  val chipColors = FilterChipDefaults.filterChipColors(
-    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-  )
+  var note by remember(selectedDate, dailyFlowsByDate) {
+    mutableStateOf(dailyFlowsByDate[selectedDate]?.note.orEmpty())
+  }
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -1138,99 +1184,60 @@ private fun LogCycleSheet(
       verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
       Text(
-        text = if (initialEntry == null) "Enregistrer mes règles" else "Modifier ce cycle",
+        text = "Flux du jour",
         style = MaterialTheme.typography.headlineSmall,
         color = MaterialTheme.colorScheme.onSurface
       )
 
       DateStepperRow(
-        label = "Premier jour des règles",
-        date = startDate,
+        label = "Jour concerné",
+        date = selectedDate,
         maxDate = today,
-        onDateChange = { updated ->
-          startDate = updated
-          if (endDate.isBefore(updated)) endDate = updated
+        onDateChange = { updated -> selectedDate = updated }
+      )
+
+      val noneSelected = selectedFlow == null
+      Surface(
+        onClick = { selectedFlow = null },
+        shape = RoundedCornerShape(12.dp),
+        color = if (noneSelected) MaterialTheme.colorScheme.surfaceContainerHighest
+        else MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+          width = if (noneSelected) 1.5.dp else 1.dp,
+          color = if (noneSelected) MaterialTheme.colorScheme.outline
+          else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+        ),
+        modifier = Modifier.fillMaxWidth()
+      ) {
+        Text(
+          text = "Aucun flux ce jour (pas de règles)",
+          style = MaterialTheme.typography.labelLarge,
+          fontWeight = if (noneSelected) FontWeight.SemiBold else FontWeight.Medium,
+          color = if (noneSelected) MaterialTheme.colorScheme.onSurface
+          else MaterialTheme.colorScheme.onSurfaceVariant,
+          textAlign = TextAlign.Center,
+          modifier = Modifier.padding(vertical = 11.dp, horizontal = 12.dp)
+        )
+      }
+
+      DailyFlowGrid(
+        selectedFlow = selectedFlow,
+        onSelectFlow = { clicked ->
+          selectedFlow = if (selectedFlow == clicked) null else clicked
         }
       )
 
-      if (isCloseToAnother) {
-        Surface(
-          shape = RoundedCornerShape(12.dp),
-          color = smop.wellnessL3Bg,
-          modifier = Modifier.fillMaxWidth()
-        ) {
-          Text(
-            text = "Date proche d'un autre début (< 14 j) : vérifiez s'il s'agit de spotting ou cochez l'exclusion ci-dessous.",
-            style = MaterialTheme.typography.bodySmall,
-            color = smop.wellnessL3Fg,
-            modifier = Modifier.padding(10.dp)
-          )
-        }
-      }
-
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        Text(
-          text = "Préciser la date de fin des règles",
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurface
-        )
-        FilterChip(
-          selected = hasEndDate,
-          onClick = { hasEndDate = !hasEndDate },
-          label = { Text(if (hasEndDate) "Oui" else "Plus tard") },
-          colors = chipColors
-        )
-      }
-
-      if (hasEndDate) {
-        DateStepperRow(
-          label = "Dernier jour des règles",
-          date = endDate,
-          minDate = startDate,
-          maxDate = today.plusDays(15),
-          onDateChange = { endDate = it }
-        )
-      }
-
-      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-          text = "Intensité du flux",
-          style = MaterialTheme.typography.labelLarge,
-          color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-          FlowIntensity.entries.forEach { option ->
-            FilterChip(
-              selected = flow == option,
-              onClick = { flow = option },
-              label = { Text(option.label) },
-              colors = chipColors,
-              modifier = Modifier.weight(1f)
-            )
-          }
-        }
-      }
-
-      FilterChip(
-        selected = excludeFromStats,
-        onClick = { excludeFromStats = !excludeFromStats },
-        label = { Text("Exclure ce cycle des statistiques (cycle exceptionnel)") },
-        colors = chipColors,
-        modifier = Modifier.fillMaxWidth()
+      Text(
+        text = "Les règles sont considérées en cours les jours où un flux est renseigné, et terminées dès qu'aucun flux n'est saisi.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
       )
 
       OutlinedTextField(
         value = note,
         onValueChange = { note = it },
-        label = { Text("Note libre (optionnel)") },
-        placeholder = { Text("Ex. douleurs au réveil, retard inhabituel") },
+        label = { Text("Note du jour (optionnel)") },
+        placeholder = { Text("Ex. fatigue, crampes, changement de flux") },
         modifier = Modifier.fillMaxWidth(),
         maxLines = 3
       )
@@ -1250,9 +1257,7 @@ private fun LogCycleSheet(
           Text("Annuler")
         }
         Button(
-          onClick = {
-            onSave(startDate, if (hasEndDate) endDate else null, flow, note, excludeFromStats)
-          },
+          onClick = { onSave(selectedDate, selectedFlow, note) },
           modifier = Modifier
             .weight(1f)
             .height(48.dp)
@@ -1310,26 +1315,11 @@ private fun DateStepperRow(
           val candidate = date.plusDays(1)
           if (maxDate == null || !candidate.isAfter(maxDate)) onDateChange(candidate)
         },
+        enabled = maxDate == null || date.isBefore(maxDate),
         modifier = Modifier.size(48.dp)
       ) {
         Icon(Icons.Outlined.ChevronRight, contentDescription = "Jour suivant")
       }
     }
   }
-}
-
-private fun buildPeriodDaysSet(entries: List<CycleEntry>, today: LocalDate): Set<LocalDate> {
-  val set = mutableSetOf<LocalDate>()
-  entries.forEach { entry ->
-    val start = entry.startDate
-    val end = entry.endDate ?: minOf(today, start.plusDays(3))
-    var cur = start
-    var guard = 0
-    while (!cur.isAfter(end) && guard < 20) {
-      set += cur
-      cur = cur.plusDays(1)
-      guard++
-    }
-  }
-  return set
 }

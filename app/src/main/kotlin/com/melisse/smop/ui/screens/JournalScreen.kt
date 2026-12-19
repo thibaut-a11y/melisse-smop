@@ -77,8 +77,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.melisse.smop.domain.model.DailyCheckIn
+import com.melisse.smop.domain.model.DailyFlowEntry
+import com.melisse.smop.domain.model.FlowIntensity
 import com.melisse.smop.domain.model.SymptomCategory
 import com.melisse.smop.domain.model.SymptomDefinition
+import com.melisse.smop.ui.components.DailyFlowSelectorCard
 import com.melisse.smop.ui.components.EmptyStateCard
 import com.melisse.smop.ui.components.MelisseCard
 import com.melisse.smop.ui.components.MetricTile
@@ -112,6 +115,8 @@ fun JournalScreen(
   onAddCustomSymptom: (String, SymptomCategory) -> Unit,
   onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
+  dailyFlowsByDate: Map<LocalDate, DailyFlowEntry> = emptyMap(),
+  onSetDailyFlow: (LocalDate, FlowIntensity?, String?) -> Unit = { _, _, _ -> },
   today: LocalDate = LocalDate.now(),
   initialMode: JournalViewMode = JournalViewMode.SAISIE
 ) {
@@ -199,7 +204,22 @@ fun JournalScreen(
           selectedDate = selectedDate,
           today = today,
           savedDates = checkInsByDate.keys,
+          flowDates = dailyFlowsByDate.keys,
           onSelectDate = { selectedDate = it }
+        )
+      }
+
+      item {
+        val dayFlow = dailyFlowsByDate[selectedDate]?.flow
+        DailyFlowSelectorCard(
+          title = "Flux des règles",
+          subtitle = if (dayFlow != null) {
+            "Règles notées · ${dayFlow.label}"
+          } else {
+            "Laissez sur Aucun si vous n'avez pas vos règles"
+          },
+          selectedFlow = dayFlow,
+          onSelectFlow = { flow -> onSetDailyFlow(selectedDate, flow, null) }
         )
       }
 
@@ -422,8 +442,10 @@ private fun WeekDayStripCard(
   selectedDate: LocalDate,
   today: LocalDate,
   savedDates: Set<LocalDate>,
+  flowDates: Set<LocalDate>,
   onSelectDate: (LocalDate) -> Unit
 ) {
+  val smop = LocalSmopColors.current
   val weekStart = selectedDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
   val formattedDate = selectedDate.format(frFullDate).replaceFirstChar {
     if (it.isLowerCase()) it.titlecase(Locale.FRANCE) else it.toString()
@@ -480,6 +502,7 @@ private fun WeekDayStripCard(
           val isFuture = day.isAfter(today)
           val isSelected = day == selectedDate
           val hasEntry = savedDates.contains(day)
+          val hasFlow = flowDates.contains(day)
 
           val bg by animateColorAsState(
             targetValue = when {
@@ -522,18 +545,34 @@ private fun WeekDayStripCard(
                 fontWeight = if (isSelected || day == today) FontWeight.Bold else FontWeight.Medium,
                 color = fg
               )
-              Box(
-                modifier = Modifier
-                  .size(5.dp)
-                  .clip(CircleShape)
-                  .background(
-                    when {
-                      hasEntry && isSelected -> MaterialTheme.colorScheme.onPrimary
-                      hasEntry -> MaterialTheme.colorScheme.primary
-                      else -> Color.Transparent
-                    }
+              Row(
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically
+              ) {
+                Box(
+                  modifier = Modifier
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(
+                      when {
+                        hasEntry && isSelected -> MaterialTheme.colorScheme.onPrimary
+                        hasEntry -> MaterialTheme.colorScheme.primary
+                        else -> Color.Transparent
+                      }
+                    )
+                )
+                if (hasFlow) {
+                  Box(
+                    modifier = Modifier
+                      .size(5.dp)
+                      .clip(CircleShape)
+                      .background(
+                        if (isSelected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+                        else smop.cyclePeriod
+                      )
                   )
-              )
+                }
+              }
             }
           }
         }

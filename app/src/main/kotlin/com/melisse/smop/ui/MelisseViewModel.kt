@@ -8,9 +8,9 @@ import com.melisse.smop.domain.logic.CycleAnalyzer
 import com.melisse.smop.domain.logic.SummaryExporter
 import com.melisse.smop.domain.model.AppSettings
 import com.melisse.smop.domain.model.AppThemePalette
-import com.melisse.smop.domain.model.CycleEntry
 import com.melisse.smop.domain.model.CycleSummary
 import com.melisse.smop.domain.model.DailyCheckIn
+import com.melisse.smop.domain.model.DailyFlowEntry
 import com.melisse.smop.domain.model.FlowIntensity
 import com.melisse.smop.domain.model.FoodItem
 import com.melisse.smop.domain.model.MealType
@@ -20,6 +20,7 @@ import com.melisse.smop.domain.model.ScannedProduct
 import com.melisse.smop.domain.model.SymptomCategory
 import com.melisse.smop.domain.model.SymptomDefinition
 import com.melisse.smop.domain.model.ThemeModePreference
+import com.melisse.smop.notifications.DailyReminderScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -58,13 +59,22 @@ class MelisseViewModel(application: Application) : AndroidViewModel(application)
 
   val settings: StateFlow<AppSettings> = repository.settings
 
-  val cycleSummary: StateFlow<CycleSummary> = combine(repository.cycles, repository.settings) { entries, prefs ->
-    CycleAnalyzer.analyze(
-      entries = entries,
+  val dailyFlowsByDate: StateFlow<Map<LocalDate, DailyFlowEntry>> = repository.dailyFlows
+    .map { list -> list.associateBy { it.date } }
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+  val cycleSummary: StateFlow<CycleSummary> = combine(
+    repository.dailyFlows,
+    repository.excludedCycleStarts,
+    repository.settings
+  ) { flows, excludedStarts, prefs ->
+    CycleAnalyzer.analyzeDailyFlows(
+      dailyFlows = flows,
+      excludedStartDates = excludedStarts,
       minNormalDays = prefs.minNormalCycleDays,
       maxNormalDays = prefs.maxNormalCycleDays
     )
-  }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CycleAnalyzer.analyze(emptyList()))
+  }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CycleAnalyzer.analyzeDailyFlows(emptyList()))
 
   val checkIns: StateFlow<List<DailyCheckIn>> = repository.checkIns
   val checkInsByDate: StateFlow<Map<LocalDate, DailyCheckIn>> = repository.checkIns
@@ -116,34 +126,50 @@ class MelisseViewModel(application: Application) : AndroidViewModel(application)
     _snackbarMessage.value = "Repères de cycle mis à jour."
   }
 
-  fun saveCycle(
-    existingId: Long = 0L,
-    startDate: LocalDate,
-    endDate: LocalDate?,
-    flow: FlowIntensity,
-    note: String,
-    excludeFromStats: Boolean = false
-  ) {
-    viewModelScope.launch {
-      val cleanEnd = if (endDate != null && endDate.isBefore(startDate)) startDate else endDate
-      repository.saveCycle(
-        CycleEntry(
-          id = existingId,
-          startDate = startDate,
-          endDate = cleanEnd,
-          flow = flow,
-          note = note.trim(),
-          excludeFromStats = excludeFromStats
-        )
-      )
-      _snackbarMessage.value = if (existingId == 0L) "Cycle enregistré." else "Cycle mis à jour."
+  fun updateDailyReminder(enabled: Boolean, hour: Int, minute: Int) {
+    repository.updateDailyReminder(enabled, hour, minute)
+    val hh = hour.coerceIn(0, 23).toString().padStart(2, '0')
+    val mm = minute.coerceIn(0, 59).toString().padStart(2, '0')
+    _snackbarMessage.value = if (enabled) {
+      "Rappel quotidien programmé à $hh:$mm."
+    } else {
+      "Rappel quotidien désactivé."
     }
   }
 
-  fun deleteCycle(id: Long) {
+  fun sendTestNotification() {
+    val shown = DailyReminderScheduler.showReminderNotification(getApplication(), isTest = true)
+    _snackbarMessage.value = if (shown) {
+      "Notification de test envoyée."
+    } else {
+      "Autorisez les notifications pour recevoir le rappel quotidien."
+    }
+  }
+
+  fun hasPromptedNotificationPermission(): Boolean = repository.hasPromptedNotificationPermission()
+
+  fun markNotificationPermissionPrompted() {
+    repository.markNotificationPermissionPrompted()
+  }
+
+  fun setDailyFlow(date: LocalDate, flow: FlowIntensity?, note: String? = null) {
     viewModelScope.launch {
-      repository.deleteCycle(id)
-      _snackbarMessage.value = "Entrée supprimée."
+      repository.setDailyFlow(date, flow, note)
+      _snackbarMessage.value = if (flow == null) "Flux retiré pour ce jour." else "Flux enregistré."
+    }
+  }
+
+  fun deleteCyclePeriod(startDate: LocalDate, endDate: LocalDate) {
+    viewModelScope.launch {
+      repository.deleteCycleRange(startDate, endDate)
+      _snackbarMessage.value = "Épisode de règles supprimé."
+    }
+  }
+
+  fun toggleCycleExcluded(startDate: LocalDate, excluded: Boolean) {
+    viewModelScope.launch {
+      repository.setCycleExcluded(startDate, excluded)
+      _snackbarMessage.value = "Statistiques mises à jour."
     }
   }
 

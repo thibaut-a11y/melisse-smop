@@ -7,8 +7,9 @@ import com.melisse.smop.data.local.MelissePreferences
 import com.melisse.smop.data.remote.OpenFoodFactsClient
 import com.melisse.smop.domain.model.AppSettings
 import com.melisse.smop.domain.model.AppThemePalette
-import com.melisse.smop.domain.model.CycleEntry
 import com.melisse.smop.domain.model.DailyCheckIn
+import com.melisse.smop.domain.model.DailyFlowEntry
+import com.melisse.smop.domain.model.FlowIntensity
 import com.melisse.smop.domain.model.FoodItem
 import com.melisse.smop.domain.model.OffSearchHit
 import com.melisse.smop.domain.model.PredefinedSymptoms
@@ -17,6 +18,7 @@ import com.melisse.smop.domain.model.ScannedProduct
 import com.melisse.smop.domain.model.SymptomCategory
 import com.melisse.smop.domain.model.SymptomDefinition
 import com.melisse.smop.domain.model.ThemeModePreference
+import com.melisse.smop.notifications.DailyReminderScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 class MelisseRepository(context: Context) {
   private val appContext = context.applicationContext
@@ -38,8 +41,11 @@ class MelisseRepository(context: Context) {
   private val _settings = MutableStateFlow(preferences.load())
   val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
-  private val _cycles = MutableStateFlow<List<CycleEntry>>(emptyList())
-  val cycles: StateFlow<List<CycleEntry>> = _cycles.asStateFlow()
+  private val _dailyFlows = MutableStateFlow<List<DailyFlowEntry>>(emptyList())
+  val dailyFlows: StateFlow<List<DailyFlowEntry>> = _dailyFlows.asStateFlow()
+
+  private val _excludedCycleStarts = MutableStateFlow<Set<LocalDate>>(emptySet())
+  val excludedCycleStarts: StateFlow<Set<LocalDate>> = _excludedCycleStarts.asStateFlow()
 
   private val _checkIns = MutableStateFlow<List<DailyCheckIn>>(emptyList())
   val checkIns: StateFlow<List<DailyCheckIn>> = _checkIns.asStateFlow()
@@ -60,6 +66,8 @@ class MelisseRepository(context: Context) {
   val recipes: StateFlow<List<RecipeItem>> = _recipes.asStateFlow()
 
   init {
+    DailyReminderScheduler.ensureNotificationChannel(appContext)
+    DailyReminderScheduler.syncSchedule(appContext, _settings.value)
     scope.launch {
       _foods.value = AssetCatalogLoader.loadFoods(appContext)
       embeddedRecipes = AssetCatalogLoader.loadRecipes(appContext)
@@ -68,7 +76,8 @@ class MelisseRepository(context: Context) {
   }
 
   private fun reloadUserState() {
-    _cycles.value = db.getAllCycles()
+    _dailyFlows.value = db.getAllDailyFlows()
+    _excludedCycleStarts.value = db.getExcludedCycleStartDates()
     _checkIns.value = db.getAllCheckIns()
     _scanHistory.value = db.getScanHistory()
     _favoriteRecipeIds.value = db.getFavoriteRecipeIds()
@@ -111,14 +120,44 @@ class MelisseRepository(context: Context) {
     preferences.save(updated)
   }
 
-  suspend fun saveCycle(entry: CycleEntry) = withContext(Dispatchers.IO) {
-    db.upsertCycle(entry)
-    _cycles.value = db.getAllCycles()
+  fun updateDailyReminder(enabled: Boolean, hour: Int, minute: Int) {
+    val updated = _settings.value.copy(
+      dailyReminderEnabled = enabled,
+      dailyReminderHour = hour.coerceIn(0, 23),
+      dailyReminderMinute = minute.coerceIn(0, 59)
+    )
+    _settings.value = updated
+    preferences.save(updated)
+    DailyReminderScheduler.syncSchedule(appContext, updated)
   }
 
-  suspend fun deleteCycle(id: Long) = withContext(Dispatchers.IO) {
-    db.deleteCycle(id)
-    _cycles.value = db.getAllCycles()
+  fun hasPromptedNotificationPermission(): Boolean = preferences.hasPromptedNotificationPermission()
+
+  fun markNotificationPermissionPrompted() {
+    preferences.markNotificationPermissionPrompted()
+  }
+
+  suspend fun setDailyFlow(date: LocalDate, flow: FlowIntensity?, note: String? = null) = withContext(Dispatchers.IO) {
+    if (flow == null) {
+      db.deleteDailyFlow(date)
+    } else {
+      val existingNote = _dailyFlows.value.firstOrNull { it.date == date }?.note.orEmpty()
+      val finalNote = note?.trim() ?: existingNote
+      db.upsertDailyFlow(DailyFlowEntry(date = date, flow = flow, note = finalNote))
+    }
+    _dailyFlows.value = db.getAllDailyFlows()
+  }
+
+  suspend fun deleteCycleRange(startDate: LocalDate, endDate: LocalDate) = withContext(Dispatchers.IO) {
+    db.deleteDailyFlowsInRange(startDate, endDate)
+    db.setCycleExcluded(startDate, false)
+    _dailyFlows.value = db.getAllDailyFlows()
+    _excludedCycleStarts.value = db.getExcludedCycleStartDates()
+  }
+
+  suspend fun setCycleExcluded(startDate: LocalDate, excluded: Boolean) = withContext(Dispatchers.IO) {
+    db.setCycleExcluded(startDate, excluded)
+    _excludedCycleStarts.value = db.getExcludedCycleStartDates()
   }
 
   suspend fun saveCheckIn(checkIn: DailyCheckIn) = withContext(Dispatchers.IO) {

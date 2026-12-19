@@ -1,7 +1,11 @@
 package com.melisse.smop.ui
 
+import android.Manifest
 import android.content.Intent
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -46,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.melisse.smop.domain.model.FoodItem
+import com.melisse.smop.notifications.DailyReminderScheduler
 import com.melisse.smop.ui.screens.CycleScreen
 import com.melisse.smop.ui.screens.FoodLibraryScreen
 import com.melisse.smop.ui.screens.JournalScreen
@@ -56,11 +61,14 @@ import java.time.LocalDate
 
 @Composable
 fun MelisseApp(
-  viewModel: MelisseViewModel
+  viewModel: MelisseViewModel,
+  requestedTab: MelisseTab? = null,
+  onConsumeRequestedTab: () -> Unit = {}
 ) {
   val context = LocalContext.current
   val settings by viewModel.settings.collectAsStateWithLifecycle()
   val cycleSummary by viewModel.cycleSummary.collectAsStateWithLifecycle()
+  val dailyFlowsByDate by viewModel.dailyFlowsByDate.collectAsStateWithLifecycle()
   val checkInsByDate by viewModel.checkInsByDate.collectAsStateWithLifecycle()
   val symptomsCatalog by viewModel.symptomsCatalog.collectAsStateWithLifecycle()
   val scanHistory by viewModel.scanHistory.collectAsStateWithLifecycle()
@@ -75,8 +83,41 @@ fun MelisseApp(
   var currentTab by rememberSaveable { mutableStateOf(MelisseTab.CYCLE) }
   var showSettings by rememberSaveable { mutableStateOf(false) }
   var selectedFood by remember { mutableStateOf<FoodItem?>(null) }
+  var hasNotifPermission by remember {
+    mutableStateOf(DailyReminderScheduler.hasNotificationPermission(context))
+  }
+
+  val notifPermissionLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.RequestPermission()
+  ) { granted ->
+    hasNotifPermission = granted || DailyReminderScheduler.hasNotificationPermission(context)
+    if (hasNotifPermission) {
+      DailyReminderScheduler.syncSchedule(context, settings)
+    }
+  }
 
   val snackbarHostState = remember { SnackbarHostState() }
+
+  LaunchedEffect(requestedTab) {
+    if (requestedTab != null) {
+      showSettings = false
+      currentTab = requestedTab
+      onConsumeRequestedTab()
+    }
+  }
+
+  LaunchedEffect(settings.dailyReminderEnabled) {
+    hasNotifPermission = DailyReminderScheduler.hasNotificationPermission(context)
+    if (
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+      settings.dailyReminderEnabled &&
+      !hasNotifPermission &&
+      !viewModel.hasPromptedNotificationPermission()
+    ) {
+      viewModel.markNotificationPermissionPrompted()
+      notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+  }
 
   LaunchedEffect(snackbarMessage) {
     val msg = snackbarMessage
@@ -183,9 +224,32 @@ fun MelisseApp(
             checkInsCount = checkInsByDate.size,
             scansCount = scanHistory.size,
             customRecipesCount = recipes.count { it.isCustom },
+            hasNotificationPermission = hasNotifPermission,
             onSelectPalette = viewModel::updatePalette,
             onSelectThemeMode = viewModel::updateThemeMode,
             onUpdateCycleBounds = viewModel::updateCycleBounds,
+            onUpdateDailyReminder = { enabled, hour, minute ->
+              viewModel.updateDailyReminder(enabled, hour, minute)
+              if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                !DailyReminderScheduler.hasNotificationPermission(context)
+              ) {
+                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+              }
+            },
+            onRequestNotificationPermission = {
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+              }
+            },
+            onSendTestNotification = {
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                !DailyReminderScheduler.hasNotificationPermission(context)
+              ) {
+                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+              } else {
+                viewModel.sendTestNotification()
+              }
+            },
             onShareMedicalSummary = shareSummary,
             onBack = { showSettings = false },
             modifier = Modifier.weight(1f),
@@ -203,13 +267,19 @@ fun MelisseApp(
             when (activeTab) {
               MelisseTab.CYCLE -> CycleScreen(
                 summary = cycleSummary,
+                dailyFlowsByDate = dailyFlowsByDate,
                 journalDates = checkInsByDate.keys,
                 minNormalDays = settings.minNormalCycleDays,
                 maxNormalDays = settings.maxNormalCycleDays,
-                onSaveCycle = { id, start, end, flow, note, exclude ->
-                  viewModel.saveCycle(id, start, end, flow, note, exclude)
+                onSetDailyFlow = { date, flow, note ->
+                  viewModel.setDailyFlow(date, flow, note)
                 },
-                onDeleteCycle = viewModel::deleteCycle,
+                onDeleteCyclePeriod = { start, end ->
+                  viewModel.deleteCyclePeriod(start, end)
+                },
+                onToggleCycleExcluded = { start, excluded ->
+                  viewModel.toggleCycleExcluded(start, excluded)
+                },
                 onExportSummary = shareSummary,
                 onOpenSettings = { showSettings = true },
                 onOpenJournal = { currentTab = MelisseTab.JOURNAL }
@@ -217,8 +287,12 @@ fun MelisseApp(
 
               MelisseTab.JOURNAL -> JournalScreen(
                 checkInsByDate = checkInsByDate,
+                dailyFlowsByDate = dailyFlowsByDate,
                 symptomsCatalog = symptomsCatalog,
                 onSaveCheckIn = viewModel::saveCheckIn,
+                onSetDailyFlow = { date, flow, note ->
+                  viewModel.setDailyFlow(date, flow, note)
+                },
                 onAddCustomSymptom = viewModel::addCustomSymptom,
                 onOpenSettings = { showSettings = true }
               )

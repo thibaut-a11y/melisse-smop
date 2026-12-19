@@ -3,6 +3,7 @@ package com.melisse.smop
 import com.melisse.smop.domain.logic.CycleAnalyzer
 import com.melisse.smop.domain.model.CycleEntry
 import com.melisse.smop.domain.model.CycleStatus
+import com.melisse.smop.domain.model.DailyFlowEntry
 import com.melisse.smop.domain.model.FlowIntensity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,10 +30,10 @@ class CycleAnalyzerTest {
   fun `classifies short normal and long cycles accurately`() {
     val today = LocalDate.of(2026, 11, 28)
     val entries = listOf(
-      CycleEntry(1L, LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 5), FlowIntensity.MODERE),
+      CycleEntry(1L, LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 5), FlowIntensity.NORMAL),
       CycleEntry(2L, LocalDate.of(2026, 8, 19), LocalDate.of(2026, 8, 23), FlowIntensity.LEGER),
       CycleEntry(3L, LocalDate.of(2026, 9, 17), LocalDate.of(2026, 9, 22), FlowIntensity.ABONDANT),
-      CycleEntry(4L, LocalDate.of(2026, 10, 31), LocalDate.of(2026, 11, 4), FlowIntensity.MODERE)
+      CycleEntry(4L, LocalDate.of(2026, 10, 31), LocalDate.of(2026, 11, 4), FlowIntensity.NORMAL)
     )
 
     val summary = CycleAnalyzer.analyze(entries, today)
@@ -124,5 +125,50 @@ class CycleAnalyzerTest {
     assertEquals(6, summary.cyclesLast12Months)
     assertTrue(CycleAnalyzer.isCloseToExistingStart(today.minusDays(10), entries))
     assertFalse(CycleAnalyzer.isCloseToExistingStart(today, entries))
+  }
+
+  @Test
+  fun `derives cycles automatically from consecutive daily flows without start or end buttons`() {
+    val today = LocalDate.of(2026, 11, 28)
+    val flows = listOf(
+      DailyFlowEntry(LocalDate.of(2026, 10, 1), FlowIntensity.LEGER, "Début léger"),
+      DailyFlowEntry(LocalDate.of(2026, 10, 2), FlowIntensity.ABONDANT),
+      DailyFlowEntry(LocalDate.of(2026, 10, 3), FlowIntensity.TRES_ABONDANT),
+      // 1 jour sans saisie (gap = 2 j) -> reste dans le même épisode
+      DailyFlowEntry(LocalDate.of(2026, 10, 5), FlowIntensity.LEGER),
+      // Pause > 2 jours -> nouvel épisode de règles
+      DailyFlowEntry(LocalDate.of(2026, 11, 2), FlowIntensity.NORMAL),
+      DailyFlowEntry(LocalDate.of(2026, 11, 3), FlowIntensity.ABONDANT),
+      DailyFlowEntry(LocalDate.of(2026, 11, 4), FlowIntensity.LEGER)
+    )
+
+    val derived = CycleAnalyzer.deriveCyclesFromDailyFlows(
+      dailyFlows = flows,
+      excludedStartDates = setOf(LocalDate.of(2026, 10, 1))
+    )
+    assertEquals(2, derived.size)
+    assertEquals(LocalDate.of(2026, 10, 1), derived[0].startDate)
+    assertEquals(LocalDate.of(2026, 10, 5), derived[0].endDate)
+    assertEquals(FlowIntensity.TRES_ABONDANT, derived[0].flow)
+    assertEquals(4, derived[0].flowDaysCount)
+    assertTrue(derived[0].excludeFromStats)
+
+    assertEquals(LocalDate.of(2026, 11, 2), derived[1].startDate)
+    assertEquals(LocalDate.of(2026, 11, 4), derived[1].endDate)
+    assertEquals(FlowIntensity.ABONDANT, derived[1].flow)
+    assertEquals(3, derived[1].flowDaysCount)
+    assertFalse(derived[1].excludeFromStats)
+
+    val summaryStopped = CycleAnalyzer.analyzeDailyFlows(flows, today = today)
+    assertFalse(summaryStopped.isPeriodActiveToday)
+    assertEquals(27, summaryStopped.currentCycleDay)
+    assertEquals(32, summaryStopped.computedCycles[1].lengthDays)
+
+    val summaryActive = CycleAnalyzer.analyzeDailyFlows(
+      flows + DailyFlowEntry(today, FlowIntensity.LEGER),
+      today = today
+    )
+    assertTrue(summaryActive.isPeriodActiveToday)
+    assertEquals(FlowIntensity.NORMAL, FlowIntensity.fromStorage("MODERE"))
   }
 }

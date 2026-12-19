@@ -64,9 +64,23 @@ object SummaryExporter {
       sb.appendLine("Derniers cycles :")
       cycleSummary.computedCycles.take(6).forEach { c ->
         val start = c.entry.startDate.format(frDate)
+        val end = c.entry.endDate
+        val periodLabel = if (end != null && end != c.entry.startDate) {
+          "Du $start au ${end.format(frDate)}"
+        } else {
+          "Le $start"
+        }
+        val daysCount = c.entry.flowDaysCount
+        val flowInfo = c.entry.flow.label.lowercase(Locale.FRANCE)
+        val periodDetail = if (daysCount != null) {
+          val flowPrefix = if (daysCount > 1) "flux max $flowInfo" else "flux $flowInfo"
+          " ($daysCount j de règles, $flowPrefix)"
+        } else {
+          " (flux $flowInfo)"
+        }
         val len = c.lengthDays?.let { "$it jours" } ?: "en cours"
         val excl = if (c.isOutlierExcluded) " [exclu stats]" else ""
-        sb.appendLine(" - Début $start : $len (${c.status.labelFor(minNormalDays, maxNormalDays)})$excl")
+        sb.appendLine(" - $periodLabel$periodDetail : cycle $len (${c.status.labelFor(minNormalDays, maxNormalDays)})$excl")
       }
     }
 

@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.melisse.smop.domain.model.CycleEntry
 import com.melisse.smop.domain.model.DailyCheckIn
+import com.melisse.smop.domain.model.DailyFlowEntry
 import com.melisse.smop.domain.model.FlowIntensity
 import com.melisse.smop.domain.model.MealType
 import com.melisse.smop.domain.model.ReasonImpact
@@ -111,6 +112,7 @@ class MelisseDatabaseHelper(context: Context) : SQLiteOpenHelper(
     )
 
     createCustomRecipesTable(db)
+    createDailyFlowTables(db)
   }
 
   override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -119,6 +121,90 @@ class MelisseDatabaseHelper(context: Context) : SQLiteOpenHelper(
     }
     if (oldVersion < 3) {
       db.execSQL("ALTER TABLE cycles ADD COLUMN exclude_from_stats INTEGER NOT NULL DEFAULT 0")
+    }
+    if (oldVersion < 4) {
+      createDailyFlowTables(db)
+      migrateLegacyCyclesToDailyFlows(db)
+    }
+  }
+
+  private fun createDailyFlowTables(db: SQLiteDatabase) {
+    db.execSQL(
+      """
+      CREATE TABLE IF NOT EXISTS daily_flows (
+        date TEXT PRIMARY KEY,
+        flow TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT ''
+      )
+      """.trimIndent()
+    )
+    db.execSQL(
+      """
+      CREATE TABLE IF NOT EXISTS cycle_exclusions (
+        start_date TEXT PRIMARY KEY
+      )
+      """.trimIndent()
+    )
+  }
+
+  private fun migrateLegacyCyclesToDailyFlows(db: SQLiteDatabase) {
+    data class LegacyCycleRow(
+      val start: LocalDate,
+      val end: LocalDate?,
+      val flow: FlowIntensity,
+      val note: String,
+      val excludeFromStats: Boolean
+    )
+
+    val rows = mutableListOf<LegacyCycleRow>()
+    runCatching {
+      db.rawQuery(
+        "SELECT start_date, end_date, flow, note, exclude_from_stats FROM cycles ORDER BY start_date ASC",
+        null
+      ).use { cursor ->
+        while (cursor.moveToNext()) {
+          val start = runCatching { LocalDate.parse(cursor.getString(0)) }.getOrNull() ?: continue
+          val end = cursor.getString(1)?.takeIf { it.isNotBlank() }?.let {
+            runCatching { LocalDate.parse(it) }.getOrNull()
+          }
+          val flow = FlowIntensity.fromStorage(cursor.getString(2)) ?: FlowIntensity.NORMAL
+          val note = cursor.getString(3) ?: ""
+          val exclude = cursor.getInt(4) != 0
+          rows += LegacyCycleRow(start, end, flow, note, exclude)
+        }
+      }
+    }
+
+    val today = LocalDate.now()
+    rows.forEachIndexed { index, row ->
+      val nextStart = rows.getOrNull(index + 1)?.start
+      val rawEnd = row.end ?: minOf(today, row.start.plusDays(3))
+      val cappedEnd = if (nextStart != null) {
+        minOf(rawEnd, nextStart.minusDays(2))
+      } else {
+        rawEnd
+      }
+      val finalEnd = if (cappedEnd.isBefore(row.start)) row.start else cappedEnd
+
+      var cur = row.start
+      var guard = 0
+      while (!cur.isAfter(finalEnd) && guard < 20) {
+        val values = ContentValues().apply {
+          put("date", cur.toString())
+          put("flow", row.flow.name)
+          put("note", if (cur == row.start) row.note else "")
+        }
+        db.insertWithOnConflict("daily_flows", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+        cur = cur.plusDays(1)
+        guard++
+      }
+
+      if (row.excludeFromStats) {
+        val exclValues = ContentValues().apply {
+          put("start_date", row.start.toString())
+        }
+        db.insertWithOnConflict("cycle_exclusions", null, exclValues, SQLiteDatabase.CONFLICT_IGNORE)
+      }
     }
   }
 
@@ -156,7 +242,7 @@ class MelisseDatabaseHelper(context: Context) : SQLiteOpenHelper(
         val id = cursor.getLong(0)
         val start = LocalDate.parse(cursor.getString(1))
         val end = cursor.getString(2)?.takeIf { it.isNotBlank() }?.let { LocalDate.parse(it) }
-        val flow = runCatching { FlowIntensity.valueOf(cursor.getString(3)) }.getOrDefault(FlowIntensity.MODERE)
+        val flow = FlowIntensity.fromStorage(cursor.getString(3)) ?: FlowIntensity.NORMAL
         val note = cursor.getString(4) ?: ""
         val exclude = cursor.getInt(5) != 0
         result += CycleEntry(
@@ -170,6 +256,79 @@ class MelisseDatabaseHelper(context: Context) : SQLiteOpenHelper(
       }
     }
     return result
+  }
+
+  fun getAllDailyFlows(): List<DailyFlowEntry> {
+    val result = mutableListOf<DailyFlowEntry>()
+    readableDatabase.rawQuery(
+      "SELECT date, flow, note FROM daily_flows ORDER BY date DESC",
+      null
+    ).use { cursor ->
+      while (cursor.moveToNext()) {
+        val date = runCatching { LocalDate.parse(cursor.getString(0)) }.getOrNull() ?: continue
+        val flow = FlowIntensity.fromStorage(cursor.getString(1)) ?: continue
+        val note = cursor.getString(2) ?: ""
+        result += DailyFlowEntry(date = date, flow = flow, note = note)
+      }
+    }
+    return result
+  }
+
+  fun upsertDailyFlow(entry: DailyFlowEntry) {
+    val values = ContentValues().apply {
+      put("date", entry.date.toString())
+      put("flow", entry.flow.name)
+      put("note", entry.note)
+    }
+    writableDatabase.insertWithOnConflict("daily_flows", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+  }
+
+  fun deleteDailyFlow(date: LocalDate) {
+    writableDatabase.delete("daily_flows", "date = ?", arrayOf(date.toString()))
+  }
+
+  fun deleteDailyFlowsInRange(startDate: LocalDate, endDate: LocalDate) {
+    writableDatabase.delete(
+      "daily_flows",
+      "date >= ? AND date <= ?",
+      arrayOf(startDate.toString(), endDate.toString())
+    )
+  }
+
+  fun getExcludedCycleStartDates(): Set<LocalDate> {
+    val result = mutableSetOf<LocalDate>()
+    readableDatabase.rawQuery("SELECT start_date FROM cycle_exclusions", null).use { cursor ->
+      while (cursor.moveToNext()) {
+        runCatching { LocalDate.parse(cursor.getString(0)) }.getOrNull()?.let { result += it }
+      }
+    }
+    return result
+  }
+
+  fun setCycleExcluded(startDate: LocalDate, excluded: Boolean) {
+    if (excluded) {
+      val values = ContentValues().apply { put("start_date", startDate.toString()) }
+      writableDatabase.insertWithOnConflict("cycle_exclusions", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+    } else {
+      writableDatabase.delete("cycle_exclusions", "start_date = ?", arrayOf(startDate.toString()))
+    }
+  }
+
+  fun hasAnyLogForDate(date: LocalDate): Boolean {
+    val dateKey = date.toString()
+    readableDatabase.rawQuery(
+      "SELECT 1 FROM daily_checkins WHERE date = ? LIMIT 1",
+      arrayOf(dateKey)
+    ).use { c ->
+      if (c.moveToFirst()) return true
+    }
+    readableDatabase.rawQuery(
+      "SELECT 1 FROM daily_flows WHERE date = ? LIMIT 1",
+      arrayOf(dateKey)
+    ).use { c ->
+      if (c.moveToFirst()) return true
+    }
+    return false
   }
 
   fun upsertCycle(entry: CycleEntry): Long {
@@ -434,6 +593,6 @@ class MelisseDatabaseHelper(context: Context) : SQLiteOpenHelper(
 
   companion object {
     private const val DATABASE_NAME = "melisse_smop.db"
-    private const val DATABASE_VERSION = 3
+    private const val DATABASE_VERSION = 4
   }
 }

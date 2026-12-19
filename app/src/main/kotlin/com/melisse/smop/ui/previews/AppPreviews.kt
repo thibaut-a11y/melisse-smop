@@ -15,8 +15,8 @@ import com.melisse.smop.domain.logic.RawProductInput
 import com.melisse.smop.domain.logic.SmopNutritionScorer
 import com.melisse.smop.domain.model.AppSettings
 import com.melisse.smop.domain.model.AppThemePalette
-import com.melisse.smop.domain.model.CycleEntry
 import com.melisse.smop.domain.model.DailyCheckIn
+import com.melisse.smop.domain.model.DailyFlowEntry
 import com.melisse.smop.domain.model.FlowIntensity
 import com.melisse.smop.domain.model.FoodItem
 import com.melisse.smop.domain.model.MealType
@@ -40,13 +40,29 @@ import java.time.LocalDate
 
 private val sampleToday = LocalDate.of(2026, 11, 28)
 
-// Historique réaliste : 3 cycles valides (31 j, 29 j, 33 j) + cycle courant J26 -> fenêtre estimée calculable
-private val sampleCycles = listOf(
-  CycleEntry(1L, sampleToday.minusDays(118), sampleToday.minusDays(114), FlowIntensity.MODERE, ""),
-  CycleEntry(2L, sampleToday.minusDays(87), sampleToday.minusDays(83), FlowIntensity.LEGER, ""),
-  CycleEntry(3L, sampleToday.minusDays(58), sampleToday.minusDays(53), FlowIntensity.ABONDANT, "Fatigue importante"),
-  CycleEntry(4L, sampleToday.minusDays(25), sampleToday.minusDays(21), FlowIntensity.MODERE, "")
+// Historique réaliste : flux quotidiens regroupés en 3 cycles valides (31 j, 29 j, 33 j) + cycle courant en cours
+private val sampleDailyFlows = listOf(
+  DailyFlowEntry(sampleToday.minusDays(118), FlowIntensity.NORMAL),
+  DailyFlowEntry(sampleToday.minusDays(117), FlowIntensity.ABONDANT),
+  DailyFlowEntry(sampleToday.minusDays(116), FlowIntensity.NORMAL),
+  DailyFlowEntry(sampleToday.minusDays(115), FlowIntensity.LEGER),
+  DailyFlowEntry(sampleToday.minusDays(87), FlowIntensity.LEGER),
+  DailyFlowEntry(sampleToday.minusDays(86), FlowIntensity.NORMAL),
+  DailyFlowEntry(sampleToday.minusDays(85), FlowIntensity.NORMAL),
+  DailyFlowEntry(sampleToday.minusDays(84), FlowIntensity.LEGER),
+  DailyFlowEntry(sampleToday.minusDays(58), FlowIntensity.ABONDANT, "Fatigue importante"),
+  DailyFlowEntry(sampleToday.minusDays(57), FlowIntensity.TRES_ABONDANT),
+  DailyFlowEntry(sampleToday.minusDays(56), FlowIntensity.ABONDANT),
+  DailyFlowEntry(sampleToday.minusDays(55), FlowIntensity.NORMAL),
+  DailyFlowEntry(sampleToday.minusDays(54), FlowIntensity.LEGER),
+  DailyFlowEntry(sampleToday.minusDays(25), FlowIntensity.NORMAL),
+  DailyFlowEntry(sampleToday.minusDays(24), FlowIntensity.ABONDANT),
+  DailyFlowEntry(sampleToday.minusDays(23), FlowIntensity.NORMAL),
+  DailyFlowEntry(sampleToday.minusDays(22), FlowIntensity.LEGER),
+  DailyFlowEntry(sampleToday, FlowIntensity.LEGER)
 )
+
+private val sampleDailyFlowsByDate = sampleDailyFlows.associateBy { it.date }
 
 private val sampleCheckIns = listOf(
   DailyCheckIn(
@@ -245,12 +261,14 @@ fun CycleScreenRosePreview() {
   MelisseTheme(palette = AppThemePalette.ROSE_POUDRE, darkTheme = false) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       CycleScreen(
-        summary = CycleAnalyzer.analyze(sampleCycles, sampleToday),
+        summary = CycleAnalyzer.analyzeDailyFlows(sampleDailyFlows, today = sampleToday),
+        dailyFlowsByDate = sampleDailyFlowsByDate,
         journalDates = sampleCheckIns.keys,
         minNormalDays = 21,
         maxNormalDays = 35,
-        onSaveCycle = { _, _, _, _, _, _ -> },
-        onDeleteCycle = {},
+        onSetDailyFlow = { _, _, _ -> },
+        onDeleteCyclePeriod = { _, _ -> },
+        onToggleCycleExcluded = { _, _ -> },
         onExportSummary = {},
         onOpenSettings = {},
         today = sampleToday
@@ -269,12 +287,14 @@ fun CycleScreenCustomPalettePreview() {
   ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       CycleScreen(
-        summary = CycleAnalyzer.analyze(sampleCycles, sampleToday),
+        summary = CycleAnalyzer.analyzeDailyFlows(sampleDailyFlows, today = sampleToday),
+        dailyFlowsByDate = sampleDailyFlowsByDate,
         journalDates = sampleCheckIns.keys,
         minNormalDays = 21,
         maxNormalDays = 35,
-        onSaveCycle = { _, _, _, _, _, _ -> },
-        onDeleteCycle = {},
+        onSetDailyFlow = { _, _, _ -> },
+        onDeleteCyclePeriod = { _, _ -> },
+        onToggleCycleExcluded = { _, _ -> },
         onExportSummary = {},
         onOpenSettings = {},
         today = sampleToday
@@ -295,12 +315,14 @@ fun CycleScreenDarkPreview() {
   MelisseTheme(palette = AppThemePalette.ROSE_POUDRE, darkTheme = true) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       CycleScreen(
-        summary = CycleAnalyzer.analyze(sampleCycles, sampleToday),
+        summary = CycleAnalyzer.analyzeDailyFlows(sampleDailyFlows, today = sampleToday),
+        dailyFlowsByDate = sampleDailyFlowsByDate,
         journalDates = sampleCheckIns.keys,
         minNormalDays = 21,
         maxNormalDays = 35,
-        onSaveCycle = { _, _, _, _, _, _ -> },
-        onDeleteCycle = {},
+        onSetDailyFlow = { _, _, _ -> },
+        onDeleteCyclePeriod = { _, _ -> },
+        onToggleCycleExcluded = { _, _ -> },
         onExportSummary = {},
         onOpenSettings = {},
         today = sampleToday
@@ -316,8 +338,10 @@ fun JournalCheckInPreview() {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       JournalScreen(
         checkInsByDate = sampleCheckIns,
+        dailyFlowsByDate = sampleDailyFlowsByDate,
         symptomsCatalog = PredefinedSymptoms.all,
         onSaveCheckIn = {},
+        onSetDailyFlow = { _, _, _ -> },
         onAddCustomSymptom = { _, _ -> },
         onOpenSettings = {},
         today = sampleToday,
@@ -438,15 +462,22 @@ fun SettingsScreenPreview() {
           themeMode = ThemeModePreference.SYSTEME,
           minNormalCycleDays = 21,
           maxNormalCycleDays = 35,
-          customSeedArgb = 0xFFB85A7A.toInt()
+          customSeedArgb = 0xFFB85A7A.toInt(),
+          dailyReminderEnabled = true,
+          dailyReminderHour = 20,
+          dailyReminderMinute = 0
         ),
         cyclesCount = 4,
         checkInsCount = 12,
         scansCount = 5,
         customRecipesCount = 1,
+        hasNotificationPermission = true,
         onSelectPalette = {},
         onSelectThemeMode = {},
         onUpdateCycleBounds = { _, _ -> },
+        onUpdateDailyReminder = { _, _, _ -> },
+        onRequestNotificationPermission = {},
+        onSendTestNotification = {},
         onShareMedicalSummary = {},
         onBack = {},
         onSelectCustomSeedColor = {}

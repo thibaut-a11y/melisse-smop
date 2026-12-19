@@ -29,11 +29,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,10 +50,16 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -83,10 +94,15 @@ fun SettingsScreen(
   onShareMedicalSummary: () -> Unit,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
+  hasNotificationPermission: Boolean = true,
+  onUpdateDailyReminder: (Boolean, Int, Int) -> Unit = { _, _, _ -> },
+  onRequestNotificationPermission: () -> Unit = {},
+  onSendTestNotification: () -> Unit = {},
   onSelectCustomSeedColor: (Int) -> Unit = {}
 ) {
   val smop = LocalSmopColors.current
   val presetPalettes = AppThemePalette.entries.filter { it != AppThemePalette.PERSONNALISEE }
+  var showTimePicker by remember { mutableStateOf(false) }
 
   LazyColumn(
     modifier = modifier.fillMaxSize(),
@@ -108,6 +124,24 @@ fun SettingsScreen(
           color = MaterialTheme.colorScheme.onBackground
         )
       }
+    }
+
+    item {
+      DailyReminderSettingsCard(
+        enabled = settings.dailyReminderEnabled,
+        hour = settings.dailyReminderHour,
+        minute = settings.dailyReminderMinute,
+        hasPermission = hasNotificationPermission,
+        onToggleEnabled = { checked ->
+          onUpdateDailyReminder(checked, settings.dailyReminderHour, settings.dailyReminderMinute)
+        },
+        onSelectPresetTime = { h, m ->
+          onUpdateDailyReminder(true, h, m)
+        },
+        onOpenTimePicker = { showTimePicker = true },
+        onRequestPermission = onRequestNotificationPermission,
+        onSendTest = onSendTestNotification
+      )
     }
 
     item {
@@ -319,10 +353,207 @@ fun SettingsScreen(
           )
           HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
           Text(
-            text = "Mélisse v1.3.0 · Repères ESHRE 2023 · Open Food Facts · ANSES Ciqual",
+            text = "Mélisse v1.4.0 · Repères ESHRE 2023 · Open Food Facts · ANSES Ciqual",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
           )
+        }
+      }
+    }
+  }
+
+  if (showTimePicker) {
+    val timePickerState = rememberTimePickerState(
+      initialHour = settings.dailyReminderHour,
+      initialMinute = settings.dailyReminderMinute,
+      is24Hour = true
+    )
+    AlertDialog(
+      onDismissRequest = { showTimePicker = false },
+      title = { Text("Heure du rappel quotidien") },
+      text = {
+        Box(
+          modifier = Modifier.fillMaxWidth(),
+          contentAlignment = Alignment.Center
+        ) {
+          TimePicker(state = timePickerState)
+        }
+      },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            onUpdateDailyReminder(true, timePickerState.hour, timePickerState.minute)
+            showTimePicker = false
+          }
+        ) {
+          Text("Enregistrer")
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { showTimePicker = false }) {
+          Text("Annuler")
+        }
+      }
+    )
+  }
+}
+
+@Composable
+private fun DailyReminderSettingsCard(
+  enabled: Boolean,
+  hour: Int,
+  minute: Int,
+  hasPermission: Boolean,
+  onToggleEnabled: (Boolean) -> Unit,
+  onSelectPresetTime: (Int, Int) -> Unit,
+  onOpenTimePicker: () -> Unit,
+  onRequestPermission: () -> Unit,
+  onSendTest: () -> Unit
+) {
+  val smop = LocalSmopColors.current
+  val formattedTime = "${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}"
+  val presets = listOf(9 to 0, 12 to 30, 20 to 0, 21 to 30)
+
+  MelisseCard(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        Row(
+          modifier = Modifier.weight(1f),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+          Surface(
+            shape = CircleShape,
+            color = smop.cardTintRose,
+            modifier = Modifier.size(38.dp)
+          ) {
+            Box(contentAlignment = Alignment.Center) {
+              Icon(
+                imageVector = Icons.Outlined.NotificationsActive,
+                contentDescription = null,
+                tint = smop.onCardTintRose,
+                modifier = Modifier.size(20.dp)
+              )
+            }
+          }
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = "Rappel quotidien",
+              style = MaterialTheme.typography.titleMedium,
+              color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+              text = "Notification chaque jour pour noter votre flux et votre ressenti",
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+          }
+        }
+        Spacer(Modifier.width(8.dp))
+        Switch(
+          checked = enabled,
+          onCheckedChange = onToggleEnabled
+        )
+      }
+
+      if (enabled && !hasPermission) {
+        Surface(
+          shape = RoundedCornerShape(14.dp),
+          color = smop.wellnessL3Bg,
+          modifier = Modifier.fillMaxWidth()
+        ) {
+          Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+          ) {
+            Text(
+              text = "Autorisez les notifications Android pour recevoir ce rappel chaque jour.",
+              style = MaterialTheme.typography.bodySmall,
+              color = smop.wellnessL3Fg
+            )
+            FilledTonalButton(
+              onClick = onRequestPermission,
+              shape = RoundedCornerShape(999.dp),
+              modifier = Modifier.height(40.dp)
+            ) {
+              Text("Autoriser les notifications")
+            }
+          }
+        }
+      }
+
+      if (enabled) {
+        Surface(
+          onClick = onOpenTimePicker,
+          shape = RoundedCornerShape(14.dp),
+          color = MaterialTheme.colorScheme.surfaceContainerLow,
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+          modifier = Modifier.fillMaxWidth()
+        ) {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 14.dp, vertical = 11.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+              Icon(
+                imageVector = Icons.Outlined.Schedule,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+              )
+              Text(
+                text = "Heure du rappel",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+              )
+            }
+            Text(
+              text = formattedTime,
+              style = MaterialTheme.typography.titleMedium,
+              fontWeight = FontWeight.Bold,
+              color = MaterialTheme.colorScheme.primary
+            )
+          }
+        }
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+          presets.forEach { (h, m) ->
+            val selected = hour == h && minute == m
+            val label = "${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}"
+            FilterChip(
+              selected = selected,
+              onClick = { onSelectPresetTime(h, m) },
+              label = { Text(label, maxLines = 1) },
+              colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+              ),
+              modifier = Modifier.weight(1f)
+            )
+          }
+        }
+
+        OutlinedButton(
+          onClick = onSendTest,
+          shape = RoundedCornerShape(999.dp),
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+        ) {
+          Text("Tester la notification")
         }
       }
     }
